@@ -1,10 +1,14 @@
 import secrets
+import time
 from dataclasses import dataclass
+from datetime import timedelta
 
 from beanie import PydanticObjectId
 from fastapi import Depends, HTTPException, Request
+from pymongo import ReturnDocument
 
-from app.core.db import get_redis
+from app.core.config import get_settings
+from app.core.db import get_db, get_redis
 from app.core.security import decode_access_token, now
 from app.models import Membership, Organization, Role, Session, Tenant, User
 from app.repositories.tenant import Repo
@@ -82,11 +86,21 @@ async def current_ctx(request: Request, user: User = Depends(current_user)) -> C
     return Ctx(user, org, Role.SUPER_ADMIN if user.is_super_admin else membership.role)
 
 
+async def _hit(name: str, window: int) -> int:
+    """Counts a request in the current window and returns the total so far."""
+    if get_settings().redis_url:
+        redis = get_redis()
+        count = await redis.incr(name)
+        if count == 1:
+            await redis.expire(name, window)
+        return count
+    doc = await get_db().rate_limits.find_one_and_update(
+        {"_id": f"{name}:{int(time.time()) // window}"},
+        {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": now() + timedelta(seconds=window)}},
+        upsert=True, return_document=ReturnDocument.AFTER)
+    return doc["count"]
+
+
 async def rate_limit(key: str, limit: int, window: int = 60) -> None:
-    redis = get_redis()
-    name = f"rl:{key}"
-    count = await redis.incr(name)
-    if count == 1:
-        await redis.expire(name, window)
-    if count > limit:
+    if await _hit(f"rl:{key}", window) > limit:
         raise HTTPException(429, "Too many requests, try again shortly")

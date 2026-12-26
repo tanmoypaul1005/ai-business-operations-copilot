@@ -1,3 +1,4 @@
+import os
 import secrets
 from datetime import timedelta
 
@@ -20,6 +21,9 @@ _DUMMY_HASH = security.hash_password("timing-equalizer-password")
 
 
 def _ip(request: Request) -> str:
+    # Vercel sets this header itself, so it is only trusted there
+    if os.environ.get("VERCEL") and (forwarded := request.headers.get("x-forwarded-for")):
+        return forwarded.split(",")[0].strip()
     return request.client.host if request.client else ""
 
 

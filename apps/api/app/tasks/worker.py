@@ -1,5 +1,6 @@
 """Celery worker. With TASKS_INLINE=true jobs run inside the API process instead (dev/tests)."""
 import asyncio
+import os
 
 from celery import Celery
 
@@ -32,7 +33,9 @@ def run_job(name: str, args: list[str]) -> None:
 
 
 async def enqueue(name: str, *args: str) -> None:
-    if get_settings().tasks_inline:
+    if os.environ.get("VERCEL"):  # no worker, and work left after the response may be frozen
+        await JOBS[name](*args)
+    elif get_settings().tasks_inline:
         task = asyncio.create_task(JOBS[name](*args))
         _inline.add(task)
         task.add_done_callback(_inline.discard)

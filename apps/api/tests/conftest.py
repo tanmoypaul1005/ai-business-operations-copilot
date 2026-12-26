@@ -76,7 +76,8 @@ async def server():
         if task.done():
             task.result()
         await asyncio.sleep(0.05)
-    await get_redis().flushdb()
+    if os.environ["REDIS_URL"]:
+        await get_redis().flushdb()
     yield
     sync_mongo().drop_database(os.environ["MONGODB_DB"])
     srv.should_exit = True
@@ -120,11 +121,13 @@ async def signup(org: str = "Acme") -> Client:
 
 @pytest.fixture
 async def alice(server):
-    async with await signup("Alpha") as c:
-        yield c
+    c = await signup("Alpha")
+    yield c
+    await c.aclose()
 
 
 @pytest.fixture
 async def bob(server):
-    async with await signup("Beta") as c:
-        yield c
+    c = await signup("Beta")
+    yield c
+    await c.aclose()

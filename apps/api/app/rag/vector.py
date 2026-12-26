@@ -6,6 +6,7 @@ from collections import Counter
 from qdrant_client import AsyncQdrantClient, models
 
 from app.core.config import get_settings
+from app.rag import mongo_vectors
 
 _client: AsyncQdrantClient | None = None
 
@@ -68,6 +69,13 @@ def tenant_filter(org_id: str, kb_ids: list[str] | None = None, document_id: str
 
 async def upsert(name: str, org_id: str, kb_id: str, document_id: str, filename: str,
                  chunks: list[dict], vectors: list[list[float]]) -> None:
+    if not get_settings().qdrant_url:
+        await mongo_vectors.upsert(name, [
+            {"_id": f"{document_id}:{c['index']}", "organization_id": org_id, "knowledge_base_id": kb_id,
+             "document_id": document_id, "filename": filename, "page": c["page"], "index": c["index"],
+             "text": c["text"], "vector": v}
+            for c, v in zip(chunks, vectors, strict=True)])
+        return
     await ensure_collection(name)
     points = [
         models.PointStruct(
@@ -83,15 +91,22 @@ async def upsert(name: str, org_id: str, kb_id: str, document_id: str, filename:
 
 
 async def delete_document(name: str, org_id: str, document_id: str) -> None:
-    if await client().collection_exists(name):
+    if not get_settings().qdrant_url:
+        tenant_filter(org_id)  # rejects an empty organization
+        await mongo_vectors.delete_document(name, org_id, document_id)
+    elif await client().collection_exists(name):
         await client().delete(name, models.FilterSelector(filter=tenant_filter(org_id, document_id=document_id)))
 
 
 async def search(name: str, org_id: str, kb_ids: list[str], vector: list[float], text: str,
                  limit: int, mode: str = "hybrid") -> list[dict]:
-    if not kb_ids or not await client().collection_exists(name):
+    if not kb_ids:
         return []
     flt = tenant_filter(org_id, kb_ids)
+    if not get_settings().qdrant_url:
+        return await mongo_vectors.search(name, org_id, kb_ids, vector, set(tokens(text)), tokens, limit, mode)
+    if not await client().collection_exists(name):
+        return []
     if mode == "semantic":
         res = await client().query_points(name, query=vector, using="dense", query_filter=flt, limit=limit)
     else:

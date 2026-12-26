@@ -27,7 +27,15 @@ async def connect_db() -> None:
     _configure_dns()
     _client = AsyncMongoClient(s.mongodb_uri, tz_aware=True, serverSelectionTimeoutMS=8000)
     await init_beanie(database=_client[s.mongodb_db], document_models=DOCUMENTS)
-    _redis = redis.from_url(s.redis_url, decode_responses=True)
+    if s.redis_url:
+        _redis = redis.from_url(s.redis_url, decode_responses=True)
+    else:
+        await get_db().rate_limits.create_index("expires_at", expireAfterSeconds=0)
+
+
+def get_db():
+    assert _client is not None
+    return _client[get_settings().mongodb_db]
 
 
 async def close_db() -> None:
@@ -58,4 +66,5 @@ def get_redis() -> redis.Redis:
 async def ping() -> None:
     assert _client is not None
     await _client.admin.command("ping")
-    await get_redis().ping()
+    if _redis:
+        await _redis.ping()

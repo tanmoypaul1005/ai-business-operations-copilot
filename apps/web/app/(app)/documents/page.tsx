@@ -46,16 +46,21 @@ export default function Documents() {
 
   async function upload(e: ChangeEvent<HTMLInputElement>) {
     const input = e.target;
-    const form = new FormData();
-    for (const file of input.files ?? []) form.append("files", file);
     setBusy(true);
     setMessage("");
-    try {
-      const res = await api<{ rejected: { filename: string; error: string }[] }>(`/knowledge-bases/${selected}/documents`, "POST", form);
-      setMessage(res.rejected.map((r) => `${r.filename}: ${r.error}`).join(", "));
+    const errors: string[] = [];
+    // one request per file keeps each body under the host's size limit
+    for (const file of input.files ?? []) {
+      const form = new FormData();
+      form.append("files", file);
+      try {
+        const res = await api<{ rejected: { filename: string; error: string }[] }>(`/knowledge-bases/${selected}/documents`, "POST", form);
+        errors.push(...res.rejected.map((r) => `${r.filename}: ${r.error}`));
+      } catch (err) {
+        errors.push(`${file.name}: ${(err as Error).message}`);
+      }
+      setMessage(errors.join(", "));
       await Promise.all([loadDocs(), loadKbs()]);
-    } catch (err) {
-      fail(err as Error);
     }
     input.value = "";
     setBusy(false);

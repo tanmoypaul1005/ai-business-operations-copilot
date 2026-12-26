@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db: str = "copilot"
     mongodb_dns_servers: str = ""
-    redis_url: str = "redis://localhost:6379/0"
-    qdrant_url: str = "http://localhost:6333"
+    redis_url: str = ""  # empty: rate limits are kept in MongoDB
+    qdrant_url: str = ""  # empty: vectors are kept in MongoDB
     qdrant_api_key: str = ""
     web_url: str = "http://localhost:3000"
 
@@ -28,7 +28,10 @@ class Settings(BaseSettings):
     # JSON: {"model": [input_usd_per_1m, output_usd_per_1m]} overrides built-in estimates
     model_prices: dict[str, list[float]] = {}
 
-    storage_backend: str = "local"  # local | s3
+    storage_backend: str = "local"  # local | s3 | cloudinary
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
     storage_path: str = "./data/uploads"
     s3_bucket: str = ""
     s3_endpoint_url: str = ""
