@@ -18,7 +18,7 @@ export default function Login() {
     try {
       const res = await api<{ verification_required?: boolean }>(`/auth/${register ? "register" : "login"}`, "POST", body);
       if (res.verification_required) setMessage("Check your email to verify your account, then sign in.");
-      else router.replace("/chat");
+      else router.replace("/overview");
     } catch (err) {
       setMessage((err as Error).message);
     }
