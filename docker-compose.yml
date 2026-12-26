@@ -1,0 +1,58 @@
+name: copilot
+
+x-api: &api
+  build: ./apps/api
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # containers use the local services; set COMPOSE_MONGODB_URI to use Atlas instead
+    MONGODB_URI: ${COMPOSE_MONGODB_URI:-mongodb://mongo:27017}
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: ${COMPOSE_QDRANT_URL:-http://qdrant:6333}
+    STORAGE_PATH: /data/uploads
+  volumes:
+    - uploads:/data
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    qdrant: { condition: service_started }
+  restart: unless-stopped
+
+services:
+  mongo:
+    image: mongo:8
+    volumes: [mongo:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:v1.17.0
+    volumes: [qdrant:/qdrant/storage]
+  api:
+    <<: *api
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *api
+    command: celery -A app.tasks.worker.celery worker --loglevel=info --concurrency=2
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  mongo:
+  qdrant:
+  uploads:
