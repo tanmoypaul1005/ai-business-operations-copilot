@@ -9,7 +9,8 @@ import { useData } from "@/lib/use-data";
 type Me = { user: { name: string; email: string; is_guest: boolean } };
 type Org = {
   name: string; role: string; member_permissions: string[]; available_permissions: string[];
-  default_provider: string; default_model: string; configured_keys: Record<string, string | null>;
+  default_provider: string; default_model: string; monthly_budget_usd: number; monthly_token_quota: number;
+  month_tokens: number; month_cost: number; configured_keys: Record<string, string | null>;
 };
 type Members = {
   members: { id: string; name: string; email: string; role: string }[];
@@ -76,6 +77,12 @@ export default function Settings() {
           )}
         </section>
 
+        <section className="card space-y-3">
+          <h2 className="font-medium">AI usage this month</h2>
+          <Meter label="Tokens" used={o.month_tokens} limit={o.monthly_token_quota} />
+          <Meter label="Estimated cost (USD)" used={o.month_cost} limit={o.monthly_budget_usd} />
+        </section>
+
         {admin && (
           <section className="card space-y-4">
             <h2 className="font-medium">Organization and AI</h2>
@@ -85,6 +92,7 @@ export default function Settings() {
               act(() => api("/organization", "PATCH", {
                 name: form.get("name"), default_provider: form.get("default_provider"),
                 default_model: form.get("default_model"), member_permissions: form.getAll("permissions"),
+                monthly_budget_usd: Number(form.get("monthly_budget_usd")), monthly_token_quota: Number(form.get("monthly_token_quota")),
               }), "Organization saved", org.reload);
             }}>
               <input className="input" name="name" defaultValue={o.name} aria-label="Organization name" required />
@@ -93,6 +101,12 @@ export default function Settings() {
                 {Object.keys(o.configured_keys).map((p) => <option key={p}>{p}</option>)}
               </select>
               <input className="input" name="default_model" defaultValue={o.default_model} placeholder="Default model (optional)" />
+              <label>Monthly budget in USD (0 = no limit)
+                <input className="input mt-1" name="monthly_budget_usd" type="number" min={0} step="any" defaultValue={o.monthly_budget_usd} />
+              </label>
+              <label>Monthly token quota (0 = no limit)
+                <input className="input mt-1" name="monthly_token_quota" type="number" min={0} step={1} defaultValue={o.monthly_token_quota} />
+              </label>
               <fieldset className="flex flex-wrap gap-3">
                 <legend className="mb-1 text-zinc-500">Members may</legend>
                 {o.available_permissions.map((p) => (
@@ -191,5 +205,20 @@ export default function Settings() {
         </section>
       </div>
     </main>
+  );
+}
+
+function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const share = limit ? Math.min(1, used / limit) : 0;
+  return (
+    <div>
+      <p className="flex justify-between"><span>{label}</span><span className="text-zinc-500">{used.toLocaleString()}{limit ? ` of ${limit.toLocaleString()}` : " (no limit)"}</span></p>
+      {!!limit && (
+        <div className="mt-1 h-2 rounded-full bg-zinc-500/15">
+          <div className={`h-full rounded-full ${share >= 0.8 ? "bg-red-500" : "bg-indigo-500"}`} style={{ width: `${share * 100}%` }} />
+        </div>
+      )}
+      {share >= 0.8 && <p className="mt-1 text-red-600">{share >= 1 ? "Limit reached: AI requests are blocked." : "Over 80% used."}</p>}
+    </div>
   );
 }

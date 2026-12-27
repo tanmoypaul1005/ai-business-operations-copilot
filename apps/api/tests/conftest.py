@@ -7,11 +7,12 @@ import uuid
 
 os.environ.update(
     ENVIRONMENT="test", MONGODB_DB=f"test_{uuid.uuid4().hex[:8]}", TASKS_INLINE="true", STORAGE_PATH="/tmp/uploads",
-    SECRET_KEY="test-secret-key-test-secret-key-123", MONGODB_DNS_SERVERS="", GEMINI_API_KEY="test",
+    SECRET_KEY="test-secret-key-test-secret-key-123", STORAGE_BACKEND="local", GEMINI_API_KEY="test",
     OPENAI_API_KEY="", SMTP_HOST="", REQUIRE_EMAIL_VERIFICATION="false", SUPERADMIN_EMAILS="",
     EMBEDDING_DIM="64", MCP_ALLOW_PRIVATE_URLS="true",
 )
 os.environ.setdefault("MONGODB_URI", "mongodb://mongo:27017")
+os.environ.setdefault("MONGODB_DNS_SERVERS", "")
 os.environ.setdefault("REDIS_URL", "redis://redis:6379/15")
 
 import httpx

@@ -96,3 +96,22 @@ async def delete_order(order_id: str, ctx: Ctx = Depends(current_ctx)):
     ctx.require("business.write")
     await ctx.repo(Order).delete(order_id)
     return {"ok": True}
+
+
+@router.post("/demo/sample-data")
+async def sample_data(ctx: Ctx = Depends(current_ctx)):
+    """One clearly labelled sample order, so a visitor can try agents at once. Safe to call twice."""
+    ctx.require("business.write")
+    orders = ctx.repo(Order)
+    if not await orders.find_one({"number": "DEMO-1001"}):
+        customers = ctx.repo(Customer)
+        email = "sample.customer@example.com"
+        customer = await customers.find_one({"email": email}) or await customers.add(name="Sample Customer (demo)",
+                                                                                   email=email)
+        products = ctx.repo(Product)
+        product = await products.find_one({"sku": "DEMO-CHAIR"}) or await products.add(
+            sku="DEMO-CHAIR", name="Office Chair (demo)", price=120, stock=8)
+        await orders.add(number="DEMO-1001", customer_id=str(customer.id), customer_name=customer.name,
+                         items=[{"sku": product.sku, "name": product.name, "quantity": 2, "price": product.price}],
+                         total=2 * product.price)
+    return {"order": "DEMO-1001"}

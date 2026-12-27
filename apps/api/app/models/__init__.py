@@ -79,6 +79,8 @@ class Organization(Base):
     provider_keys: dict[str, str] = {}  # encrypted
     default_provider: str = ""
     default_model: str = ""
+    monthly_budget_usd: float = 0  # 0 = no limit
+    monthly_token_quota: int = 0  # 0 = no limit
 
     class Settings:
         name = "organizations"
@@ -228,6 +230,9 @@ class Execution(Tenant):
     error: str = ""
     steps: list[dict[str, Any]] = []
     pending_approval: dict[str, Any] | None = None
+    parent_id: str = ""  # set on a run forked from another one
+    fork_step: int = 0  # the LLM call the fork started from
+    overrides: dict[str, str] = {}  # instructions, provider, model changed for the fork
     input_tokens: int = 0
     output_tokens: int = 0
     cost: float = 0

@@ -4,6 +4,7 @@ from functools import lru_cache
 from app.core.config import get_settings
 from app.core.security import decrypt
 from app.llm.base import LLMError, LLMResult, Provider
+from app.llm.budget import check_budget
 from app.llm.gemini_provider import GeminiProvider
 from app.llm.openai_provider import OpenAIProvider
 from app.models import Organization, Usage
@@ -68,6 +69,7 @@ async def record_usage(org_id: str, user_id: str, provider: str, model: str, fea
 async def complete(org: Organization, user_id: str, feature: str, messages: list[dict], *,
                    provider: str = "", model: str = "", **kwargs) -> LLMResult:
     provider, model = resolve_model(org, provider, model)
+    await check_budget(org, user_id)
     result = None
     async for kind, data in get_provider(org, provider).stream(messages, model, **kwargs):
         if kind == "done":
@@ -87,6 +89,7 @@ async def structured(org: Organization, user_id: str, feature: str, messages: li
 
 
 async def embed(org: Organization, user_id: str, provider: str, model: str, texts: list[str], *, query: bool = False):
+    await check_budget(org, user_id)
     vectors, tokens = await get_provider(org, provider).embed(texts, model, get_settings().embedding_dim, query=query)
     await record_usage(str(org.id), user_id, provider, model, "embedding", tokens)
     return vectors

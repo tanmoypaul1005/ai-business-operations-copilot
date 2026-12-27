@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bot, Boxes, ChartColumn, FileText, LayoutDashboard, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
+  Bot, Boxes, ChartColumn, FileText, History, LayoutDashboard, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
   Sparkles, Users, Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +16,7 @@ const NAV = [
   ["/chat", "AI Chat", MessageSquare],
   ["/documents", "Knowledge Base", FileText],
   ["/agents", "AI Agents", Bot],
+  ["/traces", "Time Travel", History],
   ["/workflows", "Workflows", Workflow],
   ["/mcp", "MCP", Plug],
   ["/products", "Products", Boxes],

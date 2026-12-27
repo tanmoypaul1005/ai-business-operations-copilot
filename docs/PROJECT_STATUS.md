@@ -8,6 +8,10 @@
   settings, organization switcher, password reset, email verification and invitation pages.
 - `apps/web/Dockerfile`, GitHub Actions workflow, README, architecture and deployment notes.
 
+- AI limits: organization monthly token quota and budget, guest daily token limit. Roadmap: IMPLEMENTATION_PLAN.md.
+
+- Agent Time-Travel Debugger (`/traces`): step timeline, fork, compare. See TIME_TRAVEL.md.
+
 ## Pending
 - Drag-and-drop workflow canvas (React Flow); the editor is a step list.
 - shadcn/ui, Zustand, TanStack Query, React Hook Form, Zod, Framer Motion; toasts, skeletons, theme toggle.
@@ -18,5 +22,5 @@
 
 ## Verification (2026-12-27)
 - Web: TypeScript, lint and production build pass. No browser testing.
-- API: imports and builds its OpenAPI schema. Tests not run since the guest and profile changes (no MongoDB available).
+- API: 16 end-to-end tests pass (MongoDB Atlas, no Redis or Qdrant), including guest mode and AI limits.
 - Dockerfile and CI workflow have not been run.

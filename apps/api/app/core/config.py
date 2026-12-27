@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     require_email_verification: bool | None = None
 
     superadmin_emails: str = ""
+    guest_daily_tokens: int = 50_000  # 0 = no limit
     access_token_minutes: int = 15
     refresh_token_days: int = 30
     tasks_inline: bool = False

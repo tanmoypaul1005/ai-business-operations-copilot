@@ -7,6 +7,7 @@ from app.core import security
 from app.core.config import get_settings
 from app.core.deps import MEMBER_PERMISSIONS, Ctx, current_ctx, current_user
 from app.llm import registry
+from app.llm.budget import month_usage
 from app.models import ApiToken, Invitation, Membership, Organization, Role, User
 from app.schemas import InviteIn, NameIn, OrgIn, OrgUpdate, ProviderKey, RoleIn, TokenIn
 from app.services import email
@@ -43,7 +44,8 @@ def _org_out(org: Organization) -> dict:
 
 @router.get("/organization")
 async def get_org(ctx: Ctx = Depends(current_ctx)):
-    return {**_org_out(ctx.org), "role": ctx.role}
+    tokens, cost = await month_usage(ctx.org_id)
+    return {**_org_out(ctx.org), "role": ctx.role, "month_tokens": tokens, "month_cost": round(cost, 6)}
 
 
 @router.patch("/organization")

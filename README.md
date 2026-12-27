@@ -36,5 +36,6 @@ cd apps/web; npm run lint; npm run build
 ## Documentation
 
 - [Architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Time-travel debugger](docs/TIME_TRAVEL.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Project status](docs/PROJECT_STATUS.md)
