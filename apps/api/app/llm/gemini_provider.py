@@ -75,7 +75,10 @@ class GeminiProvider(Provider):
                         result.text += part.text
                         yield "text", part.text
         except (errors.APIError, httpx.HTTPError) as e:
-            raise LLMError(f"Gemini request failed ({getattr(e, 'code', None) or type(e).__name__})") from e
+            code = getattr(e, "code", None) or type(e).__name__
+            hint = {404: "; this model is not available, pick another one", 429: "; quota exceeded",
+                    503: "; the model is busy, try again or pick another one"}.get(code, "")
+            raise LLMError(f"Gemini request failed ({code}){hint}") from e
         yield "done", result
 
     async def embed(self, texts, model, dim, *, query=False):

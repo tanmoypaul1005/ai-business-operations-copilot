@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     gemini_api_key: str = ""
     openai_models: str = "gpt-6-luna,gpt-6.2-sol,gpt-6.3-astra"
-    gemini_models: str = "gemini-flash-latest,gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-pro-preview"
+    gemini_models: str = "gemini-3.5-flash-lite,gemini-3.8-flash"
     openai_embedding_model: str = "text-embedding-3-small"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768
