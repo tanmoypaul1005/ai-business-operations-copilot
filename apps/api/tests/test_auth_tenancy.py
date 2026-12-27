@@ -60,3 +60,21 @@ async def test_invitation_and_member_permissions(alice, bob):
 async def test_password_reset_does_not_leak_accounts(server):
     res = await make_client().post("/api/v1/auth/forgot-password", json={"email": "nobody@example.com"})
     assert res.json() == {"ok": True}
+
+
+async def test_guest_can_use_the_app_and_keeps_data_after_registering(server):
+    c = make_client()
+    assert (await c.post("/api/v1/auth/guest")).status_code == 201
+    me = (await c.get("/api/v1/auth/me")).json()
+    assert me["user"]["is_guest"]
+    assert (await c.post("/api/v1/products", json={"sku": "G1", "name": "Mine", "price": 1, "stock": 1})).status_code == 201
+    assert (await c.post("/api/v1/members/invite", json={"email": "z@example.com"})).status_code == 403
+
+    res = await c.post("/api/v1/auth/register", json={
+        "email": f"{me['user']['id']}@example.com", "password": "correct-horse-battery", "name": "Real",
+        "organization_name": "Kept"})
+    assert res.status_code == 201, res.text
+    after = (await c.get("/api/v1/auth/me")).json()
+    assert not after["user"]["is_guest"] and after["user"]["id"] == me["user"]["id"]
+    assert after["organizations"][0]["name"] == "Kept"
+    assert (await c.get("/api/v1/products")).json()["total"] == 1

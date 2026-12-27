@@ -5,7 +5,21 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, setOrg } from "@/lib/api";
 
-type Me = { user: { name: string }; organizations: { id: string; name: string }[] };
+type Me = { user: { name: string; is_guest: boolean }; organizations: { id: string; name: string }[] };
+
+let joining: Promise<unknown> | null = null;
+
+/** The signed-in user, or a new guest session for a visitor without one. */
+async function loadMe(): Promise<Me> {
+  try {
+    return await api<Me>("/auth/me");
+  } catch (e) {
+    if ((e as { status?: number }).status !== 401) throw e;
+    joining ??= api("/auth/guest", "POST").finally(() => (joining = null));
+    await joining;
+    return api<Me>("/auth/me");
+  }
+}
 
 const NAV = [
   ["/overview", "Overview"],
@@ -24,13 +38,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api<Me>("/auth/me")
+    loadMe()
       .then((data) => {
         setOrg(data.organizations[0]?.id ?? "");
         setMe(data);
       })
-      .catch((e) => (e.status === 401 ? router.replace("/login") : setError(e.message)));
-  }, [router]);
+      .catch((e) => setError(e.message));
+  }, []);
 
   if (!me) return <p className="m-auto text-sm text-zinc-500">{error || "Loading…"}</p>;
 
@@ -50,9 +64,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {label}
           </Link>
         ))}
-        <button onClick={logout} className="px-3 py-2 text-left whitespace-nowrap text-zinc-500 md:mt-auto">
-          Sign out ({me.user.name})
-        </button>
+        {me.user.is_guest ? (
+          <Link href="/login" className="px-3 py-2 whitespace-nowrap text-zinc-500 md:mt-auto">
+            Sign in / Register
+          </Link>
+        ) : (
+          <button onClick={logout} className="px-3 py-2 text-left whitespace-nowrap text-zinc-500 md:mt-auto">
+            Sign out ({me.user.name})
+          </button>
+        )}
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1">{children}</div>
     </div>

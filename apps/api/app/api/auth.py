@@ -75,18 +75,52 @@ async def _start_session(user: User, request: Request, response: Response) -> No
     _set_cookies(response, security.create_access_token(str(user.id), str(session.id)), refresh)
 
 
+@router.post("/guest", status_code=201)
+async def guest(request: Request, response: Response):
+    """Lets a visitor use the app without an account, in a private workspace of their own."""
+    await rate_limit(f"guest:{_ip(request)}", 5, 3600)
+    user = await User(email=f"{secrets.token_hex(12)}@guest.invalid", name="Guest",
+                      password_hash=security.hash_password(security.new_token()), is_guest=True).insert()
+    await create_organization("Guest Workspace", str(user.id))
+    await _start_session(user, request, response)
+    return {"ok": True}
+
+
+async def _guest_of(request: Request) -> User | None:
+    try:
+        user = await current_user(request)
+    except HTTPException:
+        return None
+    return user if user.is_guest else None
+
+
 @router.post("/register", status_code=201)
 async def register(body: Register, request: Request, response: Response):
     await rate_limit(f"register:{_ip(request)}", 10, 600)
     address = body.email.lower()
     s = get_settings()
+    fields = dict(email=address, name=body.name, password_hash=security.hash_password(body.password),
+                  is_super_admin=address in [e.strip().lower() for e in s.superadmin_emails.split(",") if e])
+    guest_user = await _guest_of(request)  # a guest who registers keeps their workspace
     try:
-        user = await User(email=address, name=body.name, password_hash=security.hash_password(body.password),
-                          is_super_admin=address in [e.strip().lower() for e in s.superadmin_emails.split(",") if e]
-                          ).insert()
+        if guest_user:
+            user = guest_user
+            for key, value in {**fields, "is_guest": False}.items():
+                setattr(user, key, value)
+            await user.save()
+        else:
+            user = await User(**fields).insert()
     except DuplicateKeyError:
         raise HTTPException(409, "An account with this email already exists")
-    if body.organization_name:
+    if guest_user:
+        await Session.find({"user_id": str(user.id)}).update({"$set": {"revoked": True}})
+        _clear_cookies(response)
+        if body.organization_name:
+            membership = await Membership.find_one({"user_id": str(user.id)})
+            org = await Organization.get(PydanticObjectId(membership.organization_id))
+            org.name = body.organization_name
+            await org.save()
+    elif body.organization_name:
         await create_organization(body.organization_name, str(user.id))
     # a super admin must always prove ownership of the address
     if user.is_super_admin or s.verify_email_required:

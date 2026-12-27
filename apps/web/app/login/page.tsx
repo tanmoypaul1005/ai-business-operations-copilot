@@ -1,11 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 
 export default function Login() {
-  const router = useRouter();
   const [register, setRegister] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,7 +17,9 @@ export default function Login() {
     try {
       const res = await api<{ verification_required?: boolean }>(`/auth/${register ? "register" : "login"}`, "POST", body);
       if (res.verification_required) setMessage("Check your email to verify your account, then sign in.");
-      else router.replace("/overview");
+      // full load, so no state from the previous (guest) session survives
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      else window.location.assign("/overview");
     } catch (err) {
       setMessage((err as Error).message);
     }
@@ -44,6 +45,9 @@ export default function Login() {
       <button className="mt-4 text-sm underline" onClick={() => { setRegister(!register); setMessage(""); }}>
         {register ? "I already have an account" : "Create a new account"}
       </button>
+      <Link href="/overview" className="mt-3 block text-sm text-zinc-500 underline">
+        Continue without an account
+      </Link>
     </main>
   );
 }

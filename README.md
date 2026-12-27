@@ -1,7 +1,8 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
-
+cd d:\ai-business-operations-copilot\apps\api
+## .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 First, run the development server:
 
 ```bash

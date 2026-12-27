@@ -95,6 +95,8 @@ async def members(ctx: Ctx = Depends(current_ctx)):
 @router.post("/members/invite", status_code=201)
 async def invite(body: InviteIn, ctx: Ctx = Depends(current_ctx)):
     ctx.require_admin()
+    if ctx.user.is_guest:  # anonymous visitors must not be able to send email
+        raise HTTPException(403, "Create an account to invite members")
     if body.role == Role.SUPER_ADMIN or (body.role == Role.ORGANIZATION_OWNER and ctx.role not in OWNERS):
         raise HTTPException(403, "You cannot grant that role")
     address = body.email.lower()

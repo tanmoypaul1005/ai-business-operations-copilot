@@ -37,6 +37,7 @@ class User(Base):
     password_hash: str
     email_verified: bool = False
     is_super_admin: bool = False
+    is_guest: bool = False
 
     class Settings:
         name = "users"
