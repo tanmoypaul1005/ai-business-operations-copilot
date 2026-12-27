@@ -59,7 +59,7 @@ export default function Mcp() {
     <main className="w-full overflow-y-auto p-6 text-sm">
       <div className="max-w-3xl space-y-4">
         <div className="flex">
-          <h1 className="mr-auto text-xl font-semibold">MCP integrations</h1>
+          <h1 className="mr-auto title">MCP integrations</h1>
           <button className="btn" onClick={() => setEditing("new")}>Add server</button>
         </div>
         {(error || list.error) && <p role="alert" className="text-red-600">{error || list.error}</p>}
@@ -72,7 +72,7 @@ export default function Mcp() {
             <label><input type="checkbox" name="requires_approval" defaultChecked={current?.requires_approval ?? true} /> Agents need approval to use its tools</label>
             <div className="flex gap-3">
               <button className="btn" disabled={busy}>Save</button>
-              <button type="button" className="underline" onClick={() => setEditing(null)}>Cancel</button>
+              <button type="button" className="link" onClick={() => setEditing(null)}>Cancel</button>
             </div>
           </form>
         )}
@@ -83,9 +83,9 @@ export default function Mcp() {
             <p className="mt-2 break-all text-zinc-500">{c.url}</p>
             {c.error && <p className="text-red-600">{c.error}</p>}
             <div className="my-2 flex gap-3">
-              <button className="underline" disabled={busy} onClick={() => act(() => api(`/mcp-connections/${c.id}/refresh`, "POST"))}>Refresh</button>
-              <button className="underline" onClick={() => setEditing(c)}>Edit</button>
-              <button className="underline" disabled={busy} onClick={() => confirm("Disconnect this server?") && act(() => api(`/mcp-connections/${c.id}`, "DELETE"))}>Delete</button>
+              <button className="link" disabled={busy} onClick={() => act(() => api(`/mcp-connections/${c.id}/refresh`, "POST"))}>Refresh</button>
+              <button className="link" onClick={() => setEditing(c)}>Edit</button>
+              <button className="link" disabled={busy} onClick={() => confirm("Disconnect this server?") && act(() => api(`/mcp-connections/${c.id}`, "DELETE"))}>Delete</button>
             </div>
             {c.tools.map((t) => (
               <form key={t.name} className="mt-2" onSubmit={(e) => {
@@ -101,11 +101,11 @@ export default function Mcp() {
               </form>
             ))}
             {c.resources.map((r) => (
-              <button key={r.uri} className="mt-2 block underline" disabled={busy}
+              <button key={r.uri} className="mt-2 block link" disabled={busy}
                 onClick={() => show(() => api(`/mcp-connections/${c.id}/resource`, "POST", { uri: r.uri }))}>Read resource: {r.name}</button>
             ))}
             {c.prompts.map((p) => (
-              <button key={p.name} className="mt-2 block underline" disabled={busy}
+              <button key={p.name} className="mt-2 block link" disabled={busy}
                 onClick={() => show(() => api(`/mcp-connections/${c.id}/prompt`, "POST", { name: p.name }))}>Get prompt: {p.name}</button>
             ))}
           </details>

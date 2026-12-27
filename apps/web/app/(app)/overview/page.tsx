@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot, Coins, FileText, MessageSquare, Plug, Zap } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -44,9 +45,9 @@ function OverviewView() {
   return (
     <main className="w-full overflow-y-auto p-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Overview</h1>
+        <h1 className="mr-auto title">Overview</h1>
         {[["Today", 0], ["7 days", 6], ["30 days", 29]].map(([label, ago]) => (
-          <button key={label} className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700"
+          <button key={label} className="btn-soft"
             onClick={() => { setFrom(day(ago as number)); setTo(day(0)); }}>{label}</button>
         ))}
         <input type="date" aria-label="From" className="input w-auto!" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
@@ -57,14 +58,17 @@ function OverviewView() {
       {data && t && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {[
-              ["Conversations", t.conversations], ["Documents", t.documents], ["Active agents", t.active_agents],
-              ["MCP tool runs", t.mcp_executions], ["Tokens", (t.input_tokens + t.output_tokens).toLocaleString()],
-              ["Estimated AI cost", `$${t.cost.toFixed(4)}`],
-            ].map(([label, value]) => (
-              <div key={label} className="card">
-                <p className="text-xs text-zinc-500">{label}</p>
-                <p className="text-2xl font-semibold">{value}</p>
+            {([
+              ["Conversations", t.conversations, MessageSquare], ["Documents", t.documents, FileText], ["Active agents", t.active_agents, Bot],
+              ["MCP tool runs", t.mcp_executions, Plug], ["Tokens", (t.input_tokens + t.output_tokens).toLocaleString(), Zap],
+              ["Estimated AI cost", `$${t.cost.toFixed(4)}`, Coins],
+            ] as const).map(([label, value, Icon]) => (
+              <div key={label} className="card flex items-center gap-4">
+                <span className="rounded-xl bg-indigo-500/10 p-3 text-indigo-500"><Icon size={20} /></span>
+                <div className="min-w-0">
+                  <p className="text-xs text-zinc-500">{label}</p>
+                  <p className="truncate text-2xl font-semibold tracking-tight">{value}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -74,7 +78,7 @@ function OverviewView() {
               <div className="flex h-32 items-end gap-1">
                 {data.usage_trend.map((r) => (
                   <div key={r.date} title={`${r.date}: ${r.tokens} tokens, ${r.requests} requests`}
-                    className="min-w-1 flex-1 rounded-t bg-zinc-800 dark:bg-zinc-200" style={{ height: `${(r.tokens / max) * 100}%` }} />
+                    className="min-w-1 flex-1 rounded-t-md bg-linear-to-t from-indigo-500 to-violet-400" style={{ height: `${(r.tokens / max) * 100}%` }} />
                 ))}
               </div>
             ) : <p className="text-sm text-zinc-500">No AI usage in this period.</p>}
@@ -86,7 +90,7 @@ function OverviewView() {
             <List title="Recent activity" rows={data.recent_activity.map((a) => [a.action, a.detail ?? ""])} />
             <section className="card">
               <h2 className="mb-2 font-medium">Recent conversations</h2>
-              {data.recent_conversations.map((c) => <Link key={c.id} href="/chat" className="block truncate py-1 text-sm underline">{c.title}</Link>)}
+              {data.recent_conversations.map((c) => <Link key={c.id} href="/chat" className="block truncate py-1 text-sm link">{c.title}</Link>)}
               {!data.recent_conversations.length && <p className="text-sm text-zinc-500">Nothing yet.</p>}
             </section>
           </div>

@@ -51,13 +51,13 @@ export default function Settings() {
   return (
     <main className="w-full overflow-y-auto p-6 text-sm">
       <div className="max-w-3xl space-y-4">
-        <h1 className="text-xl font-semibold">Settings</h1>
+        <h1 className="title">Settings</h1>
         {message && <p role="status" className="card">{message}</p>}
 
         <section className="card">
           <h2 className="mb-2 font-medium">Profile</h2>
           {user.is_guest ? (
-            <p>You are using a guest workspace. <Link href="/login" className="underline">Create an account</Link> to keep it.</p>
+            <p>You are using a guest workspace. <Link href="/login" className="link">Create an account</Link> to keep it.</p>
           ) : (
             <form className="flex flex-col gap-2" onSubmit={(e) => {
               const { name, current_password, new_password } = fields(e);
@@ -122,13 +122,13 @@ export default function Settings() {
                   {ROLES.map((r) => <option key={r}>{r}</option>)}
                 </select>
               ) : <span className="text-zinc-500">{m.role}</span>}
-              {admin && <button className="underline" onClick={() => confirm("Remove this member?") && act(() => api(`/members/${m.id}`, "DELETE"), "Member removed", members.reload)}>Remove</button>}
+              {admin && <button className="link" onClick={() => confirm("Remove this member?") && act(() => api(`/members/${m.id}`, "DELETE"), "Member removed", members.reload)}>Remove</button>}
             </div>
           ))}
           {members.data?.invitations.map((i) => (
             <div key={i.id} className="flex gap-2 py-1 text-zinc-500">
               <span className="mr-auto">{i.email} (invited as {i.role})</span>
-              <button className="underline" onClick={() => act(() => api(`/invitations/${i.id}`, "DELETE"), "Invitation cancelled", members.reload)}>Cancel</button>
+              <button className="link" onClick={() => act(() => api(`/invitations/${i.id}`, "DELETE"), "Invitation cancelled", members.reload)}>Cancel</button>
             </div>
           ))}
           {admin && !user.is_guest && (
@@ -160,7 +160,7 @@ export default function Settings() {
             {tokens.data?.map((t) => (
               <div key={t.id} className="flex gap-2 py-1">
                 <span className="mr-auto">{t.name} ({t.prefix}…)</span>
-                <button className="underline" onClick={() => confirm("Revoke this token?") && act(() => api(`/api-tokens/${t.id}`, "DELETE"), "Token revoked", tokens.reload)}>Revoke</button>
+                <button className="link" onClick={() => confirm("Revoke this token?") && act(() => api(`/api-tokens/${t.id}`, "DELETE"), "Token revoked", tokens.reload)}>Revoke</button>
               </div>
             ))}
             <form className="mt-2 flex gap-2" onSubmit={(e) => {
@@ -180,7 +180,7 @@ export default function Settings() {
             <div key={s.id} className="flex gap-2 py-1">
               <span className="mr-auto truncate" title={s.user_agent}>{s.ip} · {new Date(s.last_used_at).toLocaleString()} · {s.user_agent}</span>
               {s.current ? <span className="text-zinc-500">This device</span> : (
-                <button className="underline" onClick={() => act(() => api(`/auth/sessions/${s.id}`, "DELETE"), "Session revoked", sessions.reload)}>Revoke</button>
+                <button className="link" onClick={() => act(() => api(`/auth/sessions/${s.id}`, "DELETE"), "Session revoked", sessions.reload)}>Revoke</button>
               )}
             </div>
           ))}

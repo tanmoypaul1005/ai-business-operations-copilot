@@ -46,7 +46,7 @@ export function Resource({ title, path, fields }: { title: string; path: string;
   return (
     <main className="w-full overflow-auto p-6">
       <div className="mb-4 flex gap-2">
-        <h1 className="mr-auto text-xl font-semibold">{title}</h1>
+        <h1 className="mr-auto title">{title}</h1>
         <input className="input w-56!" placeholder="Search" aria-label="Search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <button className="btn" onClick={() => setEditing("new")}>Add</button>
       </div>
@@ -63,31 +63,33 @@ export function Resource({ title, path, fields }: { title: string; path: string;
           ))}
           <div className="flex gap-3 sm:col-span-2">
             <button className="btn">Save</button>
-            <button type="button" className="text-sm underline" onClick={() => setEditing(null)}>Cancel</button>
+            <button type="button" className="text-sm link" onClick={() => setEditing(null)}>Cancel</button>
           </div>
         </form>
       )}
+      <div className="card overflow-x-auto py-2!">
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="text-zinc-500">{fields.map((f) => <th key={f.name} className="py-2 pr-3 font-normal">{f.label}</th>)}<th /></tr>
         </thead>
         <tbody>
           {items.map((item) => (
-            <tr key={item.id} className="border-t border-zinc-200 dark:border-zinc-800">
+            <tr key={item.id} className="border-t border-line transition hover:bg-zinc-500/5">
               {fields.map((f) => <td key={f.name} className="max-w-60 truncate py-2 pr-3">{String(item[f.name] ?? "")}</td>)}
               <td className="text-right whitespace-nowrap">
-                <button className="mr-3 underline" onClick={() => setEditing(item)}>Edit</button>
-                <button className="underline" onClick={() => remove(item.id)}>Delete</button>
+                <button className="mr-3 link" onClick={() => setEditing(item)}>Edit</button>
+                <button className="link" onClick={() => remove(item.id)}>Delete</button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {!items.length && <p className="py-4 text-sm text-zinc-500">No records.</p>}
+      {!items.length && <p className="py-8 text-center text-sm text-zinc-500">No records yet. Use Add to create one.</p>}
+      </div>
       <div className="mt-3 flex gap-3 text-sm">
-        <button className="underline disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <button className="link disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
         <span className="text-zinc-500">{total} total</span>
-        <button className="underline disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
+        <button className="link disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
       </div>
     </main>
   );

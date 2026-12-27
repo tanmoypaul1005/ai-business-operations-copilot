@@ -61,11 +61,11 @@ export default function Agents() {
 
   return (
     <>
-      <aside className="w-48 shrink-0 overflow-y-auto border-r border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      <aside className="w-48 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 text-sm">
         <button className="btn mb-3 w-full" onClick={() => select("new")}>New agent</button>
         {agents.map((a) => (
           <button key={a.id} onClick={() => select(a)}
-            className={`block w-full truncate rounded px-2 py-2 text-left ${a.id === id ? "bg-zinc-100 dark:bg-zinc-800" : ""}`}>
+            className={`item block w-full truncate text-left ${a.id === id ? "item-active" : ""}`}>
             {a.name}
           </button>
         ))}
@@ -97,7 +97,7 @@ export default function Agents() {
               </fieldset>
               <div className="flex gap-3">
                 <button className="btn">Save</button>
-                {id && !(current as Agent).builtin && <button type="button" className="underline" onClick={remove}>Delete</button>}
+                {id && !(current as Agent).builtin && <button type="button" className="link" onClick={remove}>Delete</button>}
               </div>
             </form>
           </div>

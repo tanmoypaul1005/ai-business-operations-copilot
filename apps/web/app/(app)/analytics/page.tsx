@@ -38,7 +38,7 @@ function AnalyticsView() {
   return (
     <main className="w-full overflow-y-auto p-6">
       <div className="mb-4 flex items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Analytics</h1>
+        <h1 className="mr-auto title">Analytics</h1>
         <select className="input w-auto!" aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
         </select>

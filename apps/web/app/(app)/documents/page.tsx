@@ -76,7 +76,7 @@ export default function Documents() {
 
   return (
     <main className="mx-auto w-full max-w-3xl overflow-y-auto p-6">
-      <h1 className="mb-4 text-xl font-semibold">Knowledge bases</h1>
+      <h1 className="mb-4 title">Knowledge bases</h1>
       <form onSubmit={create} className="mb-4 flex gap-2">
         <input className="input" name="name" placeholder="New knowledge base name" required />
         <button className="btn">Create</button>
@@ -84,7 +84,7 @@ export default function Documents() {
       <div className="mb-6 flex flex-wrap gap-2">
         {kbs.map((k) => (
           <button key={k.id} onClick={() => setSelected(k.id)}
-            className={k.id === selected ? "btn" : "rounded-md border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700"}>
+            className={k.id === selected ? "btn" : "btn-soft"}>
             {k.name} ({k.document_count})
           </button>
         ))}
@@ -103,13 +103,13 @@ export default function Documents() {
       )}
       {busy && <p className="mt-2 text-sm text-zinc-500">Uploading…</p>}
       {message && <p role="alert" className="mt-2 text-sm text-red-600">{message}</p>}
-      <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className="mt-4 divide-y divide-line">
         {selected && docs.map((d) => (
           <li key={d.id} className="flex items-center gap-3 py-2 text-sm">
             <span className="truncate">{d.folder && `${d.folder}/`}{d.filename}</span>
-            {d.status === "failed" && <button className="underline" onClick={() => api(`/documents/${d.id}/retry`, "POST").then(loadDocs).catch(fail)}>Retry</button>}
+            {d.status === "failed" && <button className="link" onClick={() => api(`/documents/${d.id}/retry`, "POST").then(loadDocs).catch(fail)}>Retry</button>}
             <span className="ml-auto text-zinc-500" title={d.error}>{d.status}{d.error && `: ${d.error}`}</span>
-            <button onClick={() => remove(d.id)} className="underline">Delete</button>
+            <button onClick={() => remove(d.id)} className="link">Delete</button>
           </li>
         ))}
       </ul>

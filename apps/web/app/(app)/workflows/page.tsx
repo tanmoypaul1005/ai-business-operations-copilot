@@ -63,11 +63,11 @@ export default function Workflows() {
 
   return (
     <>
-      <aside className="w-48 shrink-0 overflow-y-auto border-r border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      <aside className="w-48 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 text-sm">
         <button className="btn mb-3 w-full" onClick={() => edit({ name: "", description: "", steps: [], enabled: true })}>New workflow</button>
         {list.data?.map((w) => (
           <button key={w.id} onClick={() => edit(w)}
-            className={`block w-full truncate rounded px-2 py-2 text-left ${w.id === draft?.id ? "bg-zinc-100 dark:bg-zinc-800" : ""}`}>{w.name}</button>
+            className={`item block w-full truncate text-left ${w.id === draft?.id ? "item-active" : ""}`}>{w.name}</button>
         ))}
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6 text-sm">
@@ -96,9 +96,9 @@ export default function Workflows() {
                 <section key={step.id} className="card space-y-2">
                   <div className="flex gap-2">
                     <strong className="mr-auto">{index + 1}. {step.type} <span className="font-normal text-zinc-500">{`{{steps.${step.id}}}`}</span></strong>
-                    <button className="underline disabled:opacity-40" disabled={index === 0} onClick={() => move(index, -1)}>Up</button>
-                    <button className="underline disabled:opacity-40" disabled={index === draft.steps.length - 1} onClick={() => move(index, 1)}>Down</button>
-                    <button className="underline" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, i) => i !== index) })}>Remove</button>
+                    <button className="link disabled:opacity-40" disabled={index === 0} onClick={() => move(index, -1)}>Up</button>
+                    <button className="link disabled:opacity-40" disabled={index === draft.steps.length - 1} onClick={() => move(index, 1)}>Down</button>
+                    <button className="link" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, i) => i !== index) })}>Remove</button>
                   </div>
                   {step.type === "llm" && <>{text("system", "System instructions")}{text("prompt", "Prompt, e.g. Summarise {{input}}")}</>}
                   {step.type === "agent" && <>{select("agent_id", "Choose agent", agents.data?.map((a) => [a.id, a.name]) ?? [])}{text("prompt", "Prompt, e.g. {{last}}")}</>}
@@ -126,11 +126,11 @@ export default function Workflows() {
               );
             })}
             <div className="flex flex-wrap gap-2">
-              {TYPES.map((t) => <button key={t} className="rounded-md border border-zinc-300 px-3 py-1 dark:border-zinc-700" onClick={() => add(t)}>+ {t}</button>)}
+              {TYPES.map((t) => <button key={t} className="btn-soft" onClick={() => add(t)}>+ {t}</button>)}
             </div>
             <div className="flex gap-3">
               <button className="btn" disabled={!draft.name || !draft.steps.length} onClick={save}>Save</button>
-              {draft.id && <button className="underline" onClick={remove}>Delete</button>}
+              {draft.id && <button className="link" onClick={remove}>Delete</button>}
             </div>
             {draft.id && <><p className="text-zinc-500">Runs use the last saved version.</p><Runs key={draft.id} kind="workflows" id={draft.id} /></>}
           </div>

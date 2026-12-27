@@ -51,7 +51,7 @@ export function Runs({ kind, id }: { kind: "agents" | "workflows"; id: string })
             <div className="mt-2">
               <pre className="text-xs whitespace-pre-wrap">{JSON.stringify(r.pending_approval, null, 2)}</pre>
               <button className="btn mr-2" disabled={busy} onClick={() => execute(`/executions/${r.id}/approval`, { approved: true })}>Approve</button>
-              <button className="underline" disabled={busy} onClick={() => execute(`/executions/${r.id}/approval`, { approved: false })}>Reject</button>
+              <button className="link" disabled={busy} onClick={() => execute(`/executions/${r.id}/approval`, { approved: false })}>Reject</button>
             </div>
           )}
         </details>
