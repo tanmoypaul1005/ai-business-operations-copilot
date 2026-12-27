@@ -10,7 +10,7 @@ from app.core import security
 from app.core.config import get_settings
 from app.core.deps import check_csrf, current_user, rate_limit
 from app.models import Membership, OneTimeToken, Organization, Session, User
-from app.schemas import EmailIn, Login, Register, ResetPassword, TokenIn
+from app.schemas import EmailIn, Login, ProfileUpdate, Register, ResetPassword, TokenIn
 from app.services import email
 from app.services.orgs import create_organization
 from app.utils.common import out
@@ -188,6 +188,23 @@ async def me(user: User = Depends(current_user)):
              "member_permissions": orgs[m.organization_id].member_permissions}
             for m in memberships if m.organization_id in orgs],
     }
+
+
+@router.patch("/me")
+async def update_me(body: ProfileUpdate, request: Request, user: User = Depends(current_user)):
+    if user.is_guest:
+        raise HTTPException(403, "Create an account first")
+    if body.name:
+        user.name = body.name
+    if body.new_password:
+        await rate_limit(f"password:{user.id}", 10, 300)
+        if not security.verify_password(user.password_hash, body.current_password):
+            raise HTTPException(400, "Current password is wrong")
+        user.password_hash = security.hash_password(body.new_password)
+        others = {"user_id": str(user.id), "_id": {"$ne": PydanticObjectId(request.state.session_id)}}
+        await Session.find(others).update({"$set": {"revoked": True}})
+    await user.save()
+    return {"ok": True}
 
 
 @router.post("/verify-email")

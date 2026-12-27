@@ -1,37 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Business Operations Copilot
 
-## Getting Started
-cd d:\ai-business-operations-copilot\apps\api
-## .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-First, run the development server:
+Multi-tenant AI workspace: chat with your business documents (RAG with citations), run LangGraph agents and
+workflows with human approval, connect MCP servers, and manage products, orders and customers.
+Usable without an account (guest workspace); registering keeps the guest's data.
 
-```bash
+**Stack:** Next.js, FastAPI, MongoDB (Beanie), Redis, Qdrant (optional), OpenAI and Gemini.
+
+## Run locally
+
+Needs Python 3.13, Node 24 and MongoDB (local or Atlas). Put settings in `.env` at the repository root
+(see `.env.example`); at least one of `GEMINI_API_KEY` or `OPENAI_API_KEY` is needed for AI features.
+
+```powershell
+# terminal 1: API on port 8000
+cd apps/api
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+
+# terminal 2: web on port 3000
+cd apps/web
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or with Docker: `docker compose up --build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Test
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+cd apps/api; .\.venv\Scripts\python.exe -m pytest    # needs MongoDB; Redis and Qdrant if configured
+cd apps/web; npm run lint; npm run build
+```
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Project status](docs/PROJECT_STATUS.md)

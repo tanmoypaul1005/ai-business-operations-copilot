@@ -21,6 +21,12 @@ class Login(BaseModel):
     password: str = Field(max_length=128)
 
 
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=120)
+    current_password: str = Field("", max_length=128)
+    new_password: str | None = Field(None, min_length=10, max_length=128)
+
+
 class TokenIn(BaseModel):
     token: str = Field(max_length=200)
 

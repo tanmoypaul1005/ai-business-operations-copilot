@@ -84,6 +84,17 @@ async def server():
     await task
 
 
+@pytest.fixture(autouse=True)
+async def fresh_rate_limits(server):
+    """All tests share one IP address, so per-IP limits must not carry over between them."""
+    from app.core.db import get_db, get_redis
+
+    if os.environ["REDIS_URL"]:
+        await get_redis().flushdb()
+    else:
+        await get_db().rate_limits.delete_many({})
+
+
 class Client(httpx.AsyncClient):
     org_id = ""
 

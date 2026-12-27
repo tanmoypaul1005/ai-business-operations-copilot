@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { api } from "@/lib/api";
+import { api, setOrg } from "@/lib/api";
 
 export default function Login() {
   const [register, setRegister] = useState(false);
@@ -18,8 +18,11 @@ export default function Login() {
       const res = await api<{ verification_required?: boolean }>(`/auth/${register ? "register" : "login"}`, "POST", body);
       if (res.verification_required) setMessage("Check your email to verify your account, then sign in.");
       // full load, so no state from the previous (guest) session survives
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      else window.location.assign("/overview");
+      else {
+        setOrg("");
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/overview");
+      }
     } catch (err) {
       setMessage((err as Error).message);
     }
@@ -42,6 +45,7 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? "Please wait…" : register ? "Register" : "Sign in"}</button>
       </form>
       {message && <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>}
+      <Link href="/forgot-password" className="mb-1 block text-sm underline">Forgot password?</Link>
       <button className="mt-4 text-sm underline" onClick={() => { setRegister(!register); setMessage(""); }}>
         {register ? "I already have an account" : "Create a new account"}
       </button>

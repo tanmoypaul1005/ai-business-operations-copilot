@@ -1,29 +1,22 @@
-# Project status (2026-12-26)
+# Project status (2026-12-27)
 
 ## Done
-- Backend API: auth, organizations, members, chat (SSE), knowledge base and RAG, agents (LangGraph),
-  workflows, MCP client and server, products, customers, orders, dashboard, API tokens.
-- Frontend: sign in and register, overview, chat, knowledge base, agents (run and approval),
-  products, customers, orders.
-- Storage: local, S3 or Cloudinary. Vectors: Qdrant or MongoDB. Rate limits: Redis or MongoDB.
-- Vercel configuration (`vercel.json`). Not yet deployed.
+- Backend API: auth with guest mode, organizations, chat (SSE), knowledge base and RAG, agents, workflows,
+  MCP client and server, business data, dashboard, API tokens.
+- Web: overview, chat (Markdown, code highlighting, model choice, stop, regenerate, rename, archive, search,
+  feedback), knowledge base (search, folders, retry), agents, workflow editor, MCP, business data, analytics,
+  settings, organization switcher, password reset, email verification and invitation pages.
+- `apps/web/Dockerfile`, GitHub Actions workflow, README, architecture and deployment notes.
 
 ## Pending
-Frontend pages (backend exists):
-- MCP integrations, workflow builder, analytics page, settings (organization, members, AI, API tokens, sessions)
-- Email verification, password reset and invitation pages
-- Organization switcher, document folders/search, chat model selection, stop/regenerate, Markdown rendering
+- Drag-and-drop workflow canvas (React Flow); the editor is a step list.
+- shadcn/ui, Zustand, TanStack Query, React Hook Form, Zod, Framer Motion; toasts, skeletons, theme toggle.
+- RAG evaluation page, chunk viewer, document rename.
+- Audit log page, webhooks, notifications, login history, avatar and timezone.
+- Frontend component tests, Playwright tests, seed script.
+- Remaining documents from the specification.
 
-Spec items not built:
-- shadcn/ui, Zustand, TanStack Query, React Hook Form, Zod, Recharts, Framer Motion, React Flow
-- Frontend component tests, Playwright tests, GitHub Actions
-- `apps/web/Dockerfile` (referenced by `docker-compose.yml`)
-- Documents in section 23 of the specification
-- Seed scripts
-
-Not audited against the specification: audit logs, webhooks, document rename, chunk viewer,
-login history, avatar and timezone settings.
-
-## Tests
-- Backend: 11 end-to-end tests passed in two runs (run together they exceed the registration rate limit).
-- Frontend: TypeScript check and production build only; no browser testing.
+## Verification (2026-12-27)
+- Web: TypeScript, lint and production build pass. No browser testing.
+- API: imports and builds its OpenAPI schema. Tests not run since the guest and profile changes (no MongoDB available).
+- Dockerfile and CI workflow have not been run.

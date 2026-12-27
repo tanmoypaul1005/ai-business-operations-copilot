@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 type Data = {
@@ -17,7 +17,16 @@ type Data = {
 // local calendar date, not UTC
 const day = (ago: number) => new Date(Date.now() - ago * 864e5).toLocaleDateString("en-CA");
 
+// the dates depend on the visitor's clock, so they cannot be prerendered
 export default function Overview() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-zinc-500">Loading…</p>}>
+      <OverviewView />
+    </Suspense>
+  );
+}
+
+function OverviewView() {
   const [from, setFrom] = useState(() => day(29));
   const [to, setTo] = useState(() => day(0));
   const [data, setData] = useState<Data | null>(null);

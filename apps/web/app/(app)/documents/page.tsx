@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import { api } from "@/lib/api";
 
 type Kb = { id: string; name: string; document_count: number };
-type Doc = { id: string; filename: string; status: string; error: string };
+type Doc = { id: string; filename: string; folder: string; status: string; error: string };
 
 export default function Documents() {
   const [kbs, setKbs] = useState<Kb[]>([]);
@@ -12,6 +12,8 @@ export default function Documents() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
+  const [folder, setFolder] = useState("");
 
   const fail = (e: Error) => setMessage(e.message);
   const loadKbs = useCallback(() => api<Kb[]>("/knowledge-bases").then((list) => {
@@ -19,8 +21,8 @@ export default function Documents() {
     setSelected((s) => s || list[0]?.id || "");
   }).catch(fail), []);
   const loadDocs = useCallback(
-    () => (selected ? api<Doc[]>(`/documents?knowledge_base_id=${selected}`).then(setDocs).catch(fail) : undefined),
-    [selected],
+    () => (selected ? api<Doc[]>(`/documents?knowledge_base_id=${selected}&q=${encodeURIComponent(q)}`).then(setDocs).catch(fail) : undefined),
+    [selected, q],
   );
 
   useEffect(() => { loadKbs(); }, [loadKbs]);
@@ -53,6 +55,7 @@ export default function Documents() {
     for (const file of input.files ?? []) {
       const form = new FormData();
       form.append("files", file);
+      form.append("folder", folder);
       try {
         const res = await api<{ rejected: { filename: string; error: string }[] }>(`/knowledge-bases/${selected}/documents`, "POST", form);
         errors.push(...res.rejected.map((r) => `${r.filename}: ${r.error}`));
@@ -87,6 +90,12 @@ export default function Documents() {
         ))}
       </div>
       {selected && (
+        <div className="mb-3 flex gap-2">
+          <input className="input" placeholder="Search documents" aria-label="Search documents" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" placeholder="Folder for new uploads" aria-label="Folder" maxLength={100} value={folder} onChange={(e) => setFolder(e.target.value)} />
+        </div>
+      )}
+      {selected && (
         <label className="block text-sm">
           Upload documents
           <input type="file" multiple onChange={upload} disabled={busy} className="input mt-1" />
@@ -97,7 +106,8 @@ export default function Documents() {
       <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
         {selected && docs.map((d) => (
           <li key={d.id} className="flex items-center gap-3 py-2 text-sm">
-            <span className="truncate">{d.filename}</span>
+            <span className="truncate">{d.folder && `${d.folder}/`}{d.filename}</span>
+            {d.status === "failed" && <button className="underline" onClick={() => api(`/documents/${d.id}/retry`, "POST").then(loadDocs).catch(fail)}>Retry</button>}
             <span className="ml-auto text-zinc-500" title={d.error}>{d.status}{d.error && `: ${d.error}`}</span>
             <button onClick={() => remove(d.id)} className="underline">Delete</button>
           </li>
