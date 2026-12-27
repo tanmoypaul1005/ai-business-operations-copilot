@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ListSkeleton } from "@/components/skeleton";
 import { api } from "@/lib/api";
 
 export type Field = { name: string; label: string; type?: "text" | "number" | "email"; required?: boolean };
@@ -10,6 +11,7 @@ type Item = { id: string } & Record<string, unknown>;
 export function Resource({ title, path, fields }: { title: string; path: string; fields: Field[] }) {
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
@@ -18,7 +20,8 @@ export function Resource({ title, path, fields }: { title: string; path: string;
   const load = useCallback(
     () => api<{ items: Item[]; total: number }>(`/${path}?page=${page}&q=${encodeURIComponent(q)}`)
       .then((r) => { setItems(r.items); setTotal(r.total); })
-      .catch((e) => setError(e.message)),
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false)),
     [path, page, q],
   );
   useEffect(() => { load(); }, [load]);
@@ -84,7 +87,8 @@ export function Resource({ title, path, fields }: { title: string; path: string;
           ))}
         </tbody>
       </table>
-      {!items.length && <p className="py-8 text-center text-sm text-zinc-500">No records yet. Use Add to create one.</p>}
+      {loading && <ListSkeleton />}
+      {!loading && !items.length && <p className="py-8 text-center text-sm text-zinc-500">No records yet. Use Add to create one.</p>}
       </div>
       <div className="mt-3 flex gap-3 text-sm">
         <button className="link disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>

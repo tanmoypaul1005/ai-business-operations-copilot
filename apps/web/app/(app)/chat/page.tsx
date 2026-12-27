@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import "highlight.js/styles/github-dark.css";
+import { ListSkeleton } from "@/components/skeleton";
 import { api, stream } from "@/lib/api";
 import { useData } from "@/lib/use-data";
 
@@ -33,6 +34,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
 
@@ -56,7 +58,10 @@ export default function Chat() {
     setError("");
     setCurrent(id);
     setMessages([]);
-    if (id) await fetchMessages(id).catch(fail);
+    if (!id) return;
+    setOpening(true);
+    await fetchMessages(id).catch(fail);
+    setOpening(false);
   }
 
   async function choose(kbId: string, chosen: string) {
@@ -129,11 +134,12 @@ export default function Chat() {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto border-r border-line p-3 text-sm lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto border-r border-line p-3 text-sm md:flex">
         <button className="btn" disabled={busy} onClick={() => open("")}><Plus size={16} /> New chat</button>
         <input className="input" placeholder="Search chats" aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="flex items-center gap-2 px-1 text-xs text-zinc-500"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived</label>
         <div className="space-y-0.5">
+          {!list.data && !list.error && <ListSkeleton />}
           {list.data?.map((c) => (
             <div key={c.id} className={`group item flex items-center py-1.5! ${c.id === current ? "item-active" : ""}`}>
               <button className="flex-1 truncate text-left" disabled={busy} onClick={() => open(c.id)}>{c.title}</button>
@@ -152,7 +158,8 @@ export default function Chat() {
       <main className="flex min-w-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto px-4 py-6">
           <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
-            {!messages.length && (
+            {opening && <ListSkeleton rows={5} />}
+            {!messages.length && !opening && (
               <div className="m-auto text-center">
                 <span className="mb-4 inline-block rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 p-4 text-white shadow-lg shadow-indigo-500/30"><Sparkles size={28} /></span>
                 <h1 className="title">How can I help you today?</h1>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { ListSkeleton } from "@/components/skeleton";
 import { api, setOrg } from "@/lib/api";
 import { useData } from "@/lib/use-data";
 
@@ -46,7 +47,10 @@ export default function Settings() {
 
   const user = me.data?.user;
   const o = org.data;
-  if (!user || !o) return <p className="p-6 text-sm text-zinc-500">{me.error || org.error || "Loading…"}</p>;
+  if (!user || !o) {
+    const failed = me.error || org.error;
+    return <div className="w-full max-w-3xl p-6">{failed ? <p role="alert" className="text-sm text-red-600">{failed}</p> : <ListSkeleton rows={8} />}</div>;
+  }
 
   return (
     <main className="w-full overflow-y-auto p-6 text-sm">

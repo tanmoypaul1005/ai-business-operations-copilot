@@ -48,7 +48,7 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? "Please wait…" : register ? "Register" : "Sign in"}</button>
       </form>
       {message && <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>}
-      <Link href="/forgot-password" className="mb-1 block text-sm link">Forgot password?</Link>
+      <Link href="/forgot-password" className="mt-3 mb-1 block text-sm link">Forgot password?</Link>
       <button className="mt-4 text-sm link" onClick={() => { setRegister(!register); setMessage(""); }}>
         {register ? "I already have an account" : "Create a new account"}
       </button>
