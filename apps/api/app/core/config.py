@@ -49,6 +49,7 @@ class Settings(BaseSettings):
 
     superadmin_emails: str = ""
     guest_daily_tokens: int = 50_000  # 0 = no limit
+    guest_max_documents: int = 3
     access_token_minutes: int = 15
     refresh_token_days: int = 30
     tasks_inline: bool = False

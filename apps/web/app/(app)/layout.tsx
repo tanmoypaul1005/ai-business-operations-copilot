@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bot, Boxes, ChartColumn, FileText, History, LayoutDashboard, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
+  Bot, Boxes, ChartColumn, FileText, History, LayoutDashboard, Lock, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
   Sparkles, Users, Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +25,9 @@ const NAV = [
   ["/analytics", "Analytics", ChartColumn],
   ["/settings", "Settings", Settings],
 ] as const;
+
+// the API enforces this too; here it only explains why a page is closed
+const ACCOUNT_ONLY = ["/workflows", "/mcp", "/settings"];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -52,6 +55,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     router.replace("/login");
   }
 
+  const guest = !!me?.user.is_guest;
+  const locked = guest && ACCOUNT_ONLY.includes(pathname);
   const row = "flex items-center gap-3 rounded-xl px-3 py-2 whitespace-nowrap transition";
 
   return (
@@ -75,6 +80,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             className={`${row} text-zinc-500 hover:bg-zinc-500/10 hover:text-foreground aria-[current=page]:bg-indigo-500/10 aria-[current=page]:font-medium aria-[current=page]:text-indigo-700 dark:aria-[current=page]:text-indigo-300`}>
             <Icon size={17} />
             {label}
+            {guest && ACCOUNT_ONLY.includes(href) && <Lock size={13} className="ml-auto opacity-60" aria-label="Needs an account" />}
           </Link>
         ))}
         <div className="shrink-0 md:mt-auto md:pt-4">
@@ -89,7 +95,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1">
         {error && <p role="alert" className="p-3 text-sm text-red-600">{error}</p>}
-        {children}
+        {locked && (
+          <div className="card m-auto max-w-sm text-center">
+            <Lock className="mx-auto mb-3 text-indigo-500" />
+            <h1 className="title">Sign in to continue</h1>
+            <p className="my-3 text-sm text-zinc-500">This feature needs a free account. Your guest data stays with you when you register.</p>
+            <Link href="/login" className="btn">Sign in / Register</Link>
+          </div>
+        )}
+        {/* the page stays rendered (only hidden) so Next.js can validate navigation to it */}
+        <div className={locked ? "hidden" : "contents"}>{children}</div>
       </div>
     </div>
   );

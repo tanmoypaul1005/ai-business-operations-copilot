@@ -2,7 +2,8 @@
 
 Multi-tenant AI workspace: chat with your business documents (RAG with citations), run LangGraph agents and
 workflows with human approval, connect MCP servers, and manage products, orders and customers.
-Usable without an account (guest workspace); registering keeps the guest's data.
+Core features can be tried without an account (guest workspace); MCP, workflows and settings need one.
+Registering keeps the guest's data.
 
 **Stack:** Next.js, FastAPI, MongoDB (Beanie), Redis, Qdrant (optional), OpenAI and Gemini.
 

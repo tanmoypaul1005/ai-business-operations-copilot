@@ -20,6 +20,8 @@ OWNERS = {Role.ORGANIZATION_OWNER, Role.SUPER_ADMIN}
 
 @router.post("/organizations", status_code=201)
 async def create(body: OrgIn, user: User = Depends(current_user)):
+    if user.is_guest:
+        raise HTTPException(403, "Create a free account to use this feature")
     org = await create_organization(body.name, str(user.id))
     return {"id": str(org.id), "name": org.name}
 
@@ -50,6 +52,7 @@ async def get_org(ctx: Ctx = Depends(current_ctx)):
 
 @router.patch("/organization")
 async def update_org(body: OrgUpdate, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     data = body.model_dump(exclude_none=True)
     if "member_permissions" in data:
@@ -62,6 +65,7 @@ async def update_org(body: OrgUpdate, ctx: Ctx = Depends(current_ctx)):
 
 @router.put("/organization/provider-key")
 async def set_key(body: ProviderKey, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     if body.api_key:
         ctx.org.provider_keys[body.provider] = security.encrypt(body.api_key.strip())
@@ -96,9 +100,8 @@ async def members(ctx: Ctx = Depends(current_ctx)):
 
 @router.post("/members/invite", status_code=201)
 async def invite(body: InviteIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()  # anonymous visitors must not be able to send email
     ctx.require_admin()
-    if ctx.user.is_guest:  # anonymous visitors must not be able to send email
-        raise HTTPException(403, "Create an account to invite members")
     if body.role == Role.SUPER_ADMIN or (body.role == Role.ORGANIZATION_OWNER and ctx.role not in OWNERS):
         raise HTTPException(403, "You cannot grant that role")
     address = body.email.lower()
@@ -131,6 +134,7 @@ async def _guard_owner(ctx: Ctx, member: Membership, new_role: Role | None) -> N
 
 @router.patch("/members/{member_id}")
 async def change_role(member_id: str, body: RoleIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     if body.role == Role.SUPER_ADMIN:
         raise HTTPException(403, "You cannot grant that role")
@@ -144,6 +148,7 @@ async def change_role(member_id: str, body: RoleIn, ctx: Ctx = Depends(current_c
 
 @router.delete("/members/{member_id}")
 async def remove_member(member_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     member = await ctx.repo(Membership).get(member_id)
     if member.user_id != ctx.user_id:
         ctx.require_admin()
@@ -154,12 +159,14 @@ async def remove_member(member_id: str, ctx: Ctx = Depends(current_ctx)):
 
 @router.get("/api-tokens")
 async def list_tokens(ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     return [out(t, "token_hash") for t in await ctx.repo(ApiToken).find().to_list()]
 
 
 @router.post("/api-tokens", status_code=201)
 async def create_token(body: NameIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     token = "cpk_" + security.new_token()
     await ctx.repo(ApiToken).add(name=body.name, token_hash=security.token_hash(token), prefix=token[:10],
@@ -169,6 +176,7 @@ async def create_token(body: NameIn, ctx: Ctx = Depends(current_ctx)):
 
 @router.delete("/api-tokens/{token_id}")
 async def delete_token(token_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require_admin()
     await ctx.repo(ApiToken).delete(token_id)
     return {"ok": True}

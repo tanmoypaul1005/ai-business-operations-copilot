@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.core.deps import Ctx, current_ctx, rate_limit
+from app.core.deps import Ctx, account_only, current_ctx, rate_limit
 from app.core.security import encrypt
 from app.mcp import client
 from app.models import McpConnection, McpExecution
@@ -8,7 +8,7 @@ from app.schemas import McpIn, PromptIn, ResourceIn, ToolCallIn
 from app.services.orgs import log_activity
 from app.utils.common import out
 
-router = APIRouter(prefix="/mcp-connections", tags=["mcp"])
+router = APIRouter(prefix="/mcp-connections", tags=["mcp"], dependencies=[Depends(account_only)])
 
 
 def _out(conn: McpConnection) -> dict:

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Runs } from "@/components/runs";
 import { api } from "@/lib/api";
+import { useData } from "@/lib/use-data";
 
 type Agent = {
   id: string; name: string; description: string; instructions: string; builtin: boolean; enabled: boolean;
@@ -20,6 +21,7 @@ export default function Agents() {
   const [selected, setSelected] = useState<Agent | "new" | null>(null);
   const [error, setError] = useState("");
 
+  const guest = !!useData<{ user: { is_guest: boolean } }>("/auth/me").data?.user.is_guest;
   const fail = (e: Error) => setError(e.message);
   const load = useCallback(() => api<Agent[]>("/agents").then(setAgents).catch(fail), []);
   const id = selected && selected !== "new" ? selected.id : "";
@@ -62,7 +64,7 @@ export default function Agents() {
   return (
     <>
       <aside className="w-48 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 text-sm">
-        <button className="btn mb-3 w-full" onClick={() => select("new")}>New agent</button>
+        {!guest && <button className="btn mb-3 w-full" onClick={() => select("new")}>New agent</button>}
         {agents.map((a) => (
           <button key={a.id} onClick={() => select(a)}
             className={`item block w-full truncate text-left ${a.id === id ? "item-active" : ""}`}>
@@ -95,7 +97,8 @@ export default function Agents() {
                   <label key={k.id}><input type="checkbox" name="kbs" value={k.id} defaultChecked={current.knowledge_base_ids.includes(k.id)} /> {k.name}</label>
                 ))}
               </fieldset>
-              <div className="flex gap-3">
+              {guest && <p className="text-zinc-500">Sign in to create or change agents.</p>}
+              <div className={guest ? "hidden" : "flex gap-3"}>
                 <button className="btn">Save</button>
                 {id && !(current as Agent).builtin && <button type="button" className="link" onClick={remove}>Delete</button>}
               </div>

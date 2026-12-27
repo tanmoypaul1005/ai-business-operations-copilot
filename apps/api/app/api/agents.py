@@ -39,6 +39,7 @@ async def _check_agent(ctx: Ctx, body: AgentIn) -> None:
 
 @router.post("/agents", status_code=201)
 async def create_agent(body: AgentIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     await _check_agent(ctx, body)
     return out(await ctx.repo(Agent).add(**body.model_dump()))
@@ -46,6 +47,7 @@ async def create_agent(body: AgentIn, ctx: Ctx = Depends(current_ctx)):
 
 @router.put("/agents/{agent_id}")
 async def update_agent(agent_id: str, body: AgentIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     repo = ctx.repo(Agent)
     agent = await repo.get(agent_id)
@@ -55,6 +57,7 @@ async def update_agent(agent_id: str, body: AgentIn, ctx: Ctx = Depends(current_
 
 @router.delete("/agents/{agent_id}")
 async def delete_agent(agent_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     await ctx.repo(Agent).delete(agent_id)
     return {"ok": True}
@@ -99,12 +102,14 @@ def _validated(body: WorkflowIn) -> dict:
 
 @router.post("/workflows", status_code=201)
 async def create_workflow(body: WorkflowIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     return out(await ctx.repo(Workflow).add(**_validated(body)))
 
 
 @router.put("/workflows/{workflow_id}")
 async def update_workflow(workflow_id: str, body: WorkflowIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     repo = ctx.repo(Workflow)
     return out(await repo.update(await repo.get(workflow_id), **_validated(body)))
@@ -112,6 +117,7 @@ async def update_workflow(workflow_id: str, body: WorkflowIn, ctx: Ctx = Depends
 
 @router.delete("/workflows/{workflow_id}")
 async def delete_workflow(workflow_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     await ctx.repo(Workflow).delete(workflow_id)
     return {"ok": True}
@@ -119,6 +125,7 @@ async def delete_workflow(workflow_id: str, ctx: Ctx = Depends(current_ctx)):
 
 @router.post("/workflows/{workflow_id}/run")
 async def run_workflow(workflow_id: str, body: RunIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     return await _start(ctx, "workflow", await ctx.repo(Workflow).get(workflow_id), body.input)
 
 
