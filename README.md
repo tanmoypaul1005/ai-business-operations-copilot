@@ -8,7 +8,7 @@ Registering keeps the guest's data.
 **Stack:** Next.js, FastAPI, MongoDB (Beanie), Redis, Qdrant (optional), OpenAI and Gemini.
 
 ## Run locally
-
+<!-- .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000 -->
 Needs Python 3.13, Node 24 and MongoDB (local or Atlas). Put settings in `.env` at the repository root
 (see `.env.example`); at least one of `GEMINI_API_KEY` or `OPENAI_API_KEY` is needed for AI features.
 
@@ -40,3 +40,4 @@ cd apps/web; npm run lint; npm run build
 - [Time-travel debugger](docs/TIME_TRAVEL.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Project status](docs/PROJECT_STATUS.md)
+   

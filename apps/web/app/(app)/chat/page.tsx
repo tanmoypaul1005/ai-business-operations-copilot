@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import "highlight.js/styles/github-dark.css";
+import { MicButton } from "@/components/mic-button";
 import { ListSkeleton } from "@/components/skeleton";
 import { api, stream } from "@/lib/api";
 import { useData } from "@/lib/use-data";
@@ -229,8 +230,11 @@ export default function Chat() {
                 <option value="">Default model</option>
                 {models.data?.providers.filter((p) => p.configured).flatMap((p) => p.models.map((name) => <option key={`${p.name}:${name}`} value={`${p.name}:${name}`}>{name}</option>))}
               </select>
-              {busy ? <button type="button" className="btn ml-auto px-2.5!" aria-label="Stop" title="Stop" onClick={() => { controller.current?.abort(); }}><Square size={16} /></button>
-                : <button className="btn ml-auto px-2.5!" aria-label="Send" title="Send" disabled={!input.trim()}><ArrowUp size={16} /></button>}
+              <div className="ml-auto flex items-center gap-2">
+                {!busy && <MicButton onText={(text) => setInput((v) => (v.trim() ? `${v.trimEnd()} ${text}` : text))} onError={setError} />}
+                {busy ? <button type="button" className="btn px-2.5!" aria-label="Stop" title="Stop" onClick={() => { controller.current?.abort(); }}><Square size={16} /></button>
+                  : <button className="btn px-2.5!" aria-label="Send" title="Send" disabled={!input.trim()}><ArrowUp size={16} /></button>}
+              </div>
             </div>
           </div>
         </form>
