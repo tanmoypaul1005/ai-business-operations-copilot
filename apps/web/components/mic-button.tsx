@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // TypeScript's DOM types don't include the Web Speech API
 type Recognition = {
-  lang: string; continuous: boolean;
+  lang: string; continuous: boolean; interimResults: boolean;
   onresult: (e: { resultIndex: number; results: SpeechRecognitionResultList }) => void;
   onerror: (e: { error: string }) => void;
   onend: () => void;
@@ -19,6 +19,7 @@ const subscribe = () => () => {};
 const ERRORS: Record<string, string> = {
   "not-allowed": "Microphone access is blocked. Allow it in your browser settings.",
   "audio-capture": "No microphone found.",
+  "no-speech": "No speech heard. Check that the right microphone is selected and not muted.",
   network: "Voice input needs an internet connection.",
   "language-not-supported": "Your browser doesn't support this voice language.",
 };
@@ -28,6 +29,7 @@ export function MicButton({ onText, onError }: { onText: (text: string) => void;
   const supported = useSyncExternalStore(subscribe, () => !!engine(), () => false);
   const [lang, setLang] = useState("bn-BD");
   const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState(""); // words not yet final
   const active = useRef<Recognition | null>(null);
 
   // unmounting (e.g. the message was sent) discards anything still being recognised
@@ -43,14 +45,17 @@ export function MicButton({ onText, onError }: { onText: (text: string) => void;
     const r = (active.current = new Engine());
     r.lang = lang;
     r.continuous = true;
+    r.interimResults = true;
     r.onresult = (e) => {
-      const text = Array.from(e.results).slice(e.resultIndex).map((x) => x[0].transcript).join(" ").trim();
-      if (text) onText(text);
+      const results = Array.from(e.results).slice(e.resultIndex);
+      const join = (final: boolean) => results.filter((x) => x.isFinal === final).map((x) => x[0].transcript).join(" ").trim();
+      if (join(true)) onText(join(true));
+      setHeard(join(false));
     };
     r.onerror = (e) => {
-      if (e.error !== "aborted" && e.error !== "no-speech") onError(ERRORS[e.error] ?? "Voice input failed.");
+      if (e.error !== "aborted") onError(ERRORS[e.error] ?? "Voice input failed.");
     };
-    r.onend = () => setListening(false);
+    r.onend = () => { setListening(false); setHeard(""); };
     onError("");
     r.start();
     setListening(true);
@@ -59,6 +64,7 @@ export function MicButton({ onText, onError }: { onText: (text: string) => void;
   if (!supported) return null;
   return (
     <>
+      {listening && <span className="max-w-48 truncate text-xs text-zinc-500" aria-live="polite">{heard || "Listening…"}</span>}
       <select className="input w-24! py-1.5! text-xs!" value={lang} disabled={listening} onChange={(e) => setLang(e.target.value)} aria-label="Voice language">
         <option value="bn-BD">বাংলা</option>
         <option value="en-US">English</option>
