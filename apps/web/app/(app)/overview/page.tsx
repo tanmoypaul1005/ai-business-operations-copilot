@@ -45,8 +45,12 @@ function OverviewView() {
 
   return (
     <main className="w-full overflow-y-auto p-6">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto title">Overview</h1>
+      <div className="mx-auto max-w-7xl">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <h1 className="title">Overview</h1>
+          <p className="mt-1 text-sm text-zinc-500">Your AI and business activity at a glance.</p>
+        </div>
         {[["Today", 0], ["7 days", 6], ["30 days", 29]].map(([label, ago]) => (
           <button key={label} className="btn-soft"
             onClick={() => { setFrom(day(ago as number)); setTo(day(0)); }}>{label}</button>
@@ -60,12 +64,13 @@ function OverviewView() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {([
-              ["Conversations", t.conversations, MessageSquare], ["Documents", t.documents, FileText], ["Active agents", t.active_agents, Bot],
-              ["MCP tool runs", t.mcp_executions, Plug], ["Tokens", (t.input_tokens + t.output_tokens).toLocaleString(), Zap],
-              ["Estimated AI cost", `$${t.cost.toFixed(4)}`, Coins],
-            ] as const).map(([label, value, Icon]) => (
-              <div key={label} className="card flex items-center gap-4">
-                <span className="rounded-xl bg-indigo-500/10 p-3 text-indigo-500"><Icon size={20} /></span>
+              ["Conversations", t.conversations, MessageSquare, "from-indigo-500 to-blue-500"], ["Documents", t.documents, FileText, "from-emerald-500 to-teal-500"],
+              ["Active agents", t.active_agents, Bot, "from-violet-500 to-fuchsia-500"], ["MCP tool runs", t.mcp_executions, Plug, "from-sky-500 to-cyan-500"],
+              ["Tokens", (t.input_tokens + t.output_tokens).toLocaleString(), Zap, "from-amber-500 to-orange-500"],
+              ["Estimated AI cost", `$${t.cost.toFixed(4)}`, Coins, "from-rose-500 to-pink-500"],
+            ] as const).map(([label, value, Icon, tint]) => (
+              <div key={label} className="card flex items-center gap-4 transition hover:-translate-y-0.5 hover:border-indigo-500/40 hover:shadow-lg">
+                <span className={`rounded-xl bg-linear-to-br p-3 text-white shadow-md ${tint}`}><Icon size={20} /></span>
                 <div className="min-w-0">
                   <p className="text-xs text-zinc-500">{label}</p>
                   <p className="truncate text-2xl font-semibold tracking-tight">{value}</p>
@@ -90,6 +95,7 @@ function OverviewView() {
           </div>
         </>
       )}
+      </div>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ListSkeleton } from "@/components/skeleton";
 import { api } from "@/lib/api";
@@ -48,10 +49,14 @@ export function Resource({ title, path, fields }: { title: string; path: string;
 
   return (
     <main className="w-full overflow-auto p-6">
-      <div className="mb-4 flex gap-2">
-        <h1 className="mr-auto title">{title}</h1>
+      <div className="mx-auto max-w-7xl">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <h1 className="title">{title}</h1>
+          <p className="mt-1 text-sm text-zinc-500">{total} total</p>
+        </div>
         <input className="input w-56!" placeholder="Search" aria-label="Search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-        <button className="btn" onClick={() => setEditing("new")}>Add</button>
+        <button className="btn" onClick={() => setEditing("new")}><Plus size={16} /> Add</button>
       </div>
       {error && <p role="alert" className="mb-2 text-sm text-red-600">{error}</p>}
       {editing && (
@@ -73,27 +78,36 @@ export function Resource({ title, path, fields }: { title: string; path: string;
       <div className="card overflow-x-auto py-2!">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="text-zinc-500">{fields.map((f) => <th key={f.name} className="py-2 pr-3 font-normal">{f.label}</th>)}<th /></tr>
+          <tr className="text-xs tracking-wider text-zinc-500 uppercase">{fields.map((f) => <th key={f.name} className="py-3 pr-3 font-medium">{f.label}</th>)}<th /></tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.id} className="border-t border-line transition hover:bg-zinc-500/5">
-              {fields.map((f) => <td key={f.name} className="max-w-60 truncate py-2 pr-3">{String(item[f.name] ?? "")}</td>)}
+              {fields.map((f) => <td key={f.name} className="max-w-60 truncate py-3 pr-3">{String(item[f.name] ?? "")}</td>)}
               <td className="text-right whitespace-nowrap">
-                <button className="mr-3 link" onClick={() => setEditing(item)}>Edit</button>
-                <button className="link" onClick={() => remove(item.id)}>Delete</button>
+                <button className="icon-btn" aria-label="Edit" title="Edit" onClick={() => setEditing(item)}><Pencil size={15} /></button>
+                <button className="icon-btn hover:text-red-500!" aria-label="Delete" title="Delete" onClick={() => remove(item.id)}><Trash2 size={15} /></button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       {loading && <ListSkeleton />}
-      {!loading && !items.length && <p className="py-8 text-center text-sm text-zinc-500">No records yet. Use Add to create one.</p>}
+      {!loading && !items.length && (
+        <div className="py-16 text-center text-sm text-zinc-500">
+          <span className="mb-3 inline-block rounded-2xl bg-indigo-500/10 p-4 text-indigo-500"><Inbox size={28} /></span>
+          <p className="font-medium text-foreground">{q ? "No matches" : "No records yet"}</p>
+          <p className="mt-1">{q ? "Try a different search." : "Use Add to create your first one."}</p>
+        </div>
+      )}
       </div>
-      <div className="mt-3 flex gap-3 text-sm">
-        <button className="link disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <span className="text-zinc-500">{total} total</span>
-        <button className="link disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
+      {total > 20 && (
+        <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+          <button className="btn-soft disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span className="text-zinc-500">Page {page} of {Math.ceil(total / 20)}</span>
+          <button className="btn-soft disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
+        </div>
+      )}
       </div>
     </main>
   );

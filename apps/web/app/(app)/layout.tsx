@@ -6,24 +6,25 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api, setOrg } from "@/lib/api";
 
 type Me = { user: { name: string; is_guest: boolean }; organizations: { id: string; name: string }[]; current: string };
 
 const NAV = [
+  // [path, label, icon, heading that starts a new group]
   ["/overview", "Overview", LayoutDashboard],
-  ["/chat", "AI Chat", MessageSquare],
+  ["/chat", "AI Chat", MessageSquare, "AI"],
   ["/documents", "Knowledge Base", FileText],
   ["/agents", "AI Agents", Bot],
   ["/traces", "Time Travel", History],
   ["/workflows", "Workflows", Workflow],
   ["/mcp", "MCP", Plug],
-  ["/products", "Products", Boxes],
+  ["/products", "Products", Boxes, "Business"],
   ["/orders", "Orders", ShoppingCart],
   ["/customers", "Customers", Users],
   ["/analytics", "Analytics", ChartColumn],
-  ["/settings", "Settings", Settings],
+  ["/settings", "Settings", Settings, "Account"],
 ] as const;
 
 // the API enforces this too; here it only explains why a page is closed
@@ -57,11 +58,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   const guest = !!me?.user.is_guest;
   const locked = guest && ACCOUNT_ONLY.includes(pathname);
-  const row = "flex items-center gap-3 rounded-xl px-3 py-2 whitespace-nowrap transition";
+  const row = "relative flex items-center gap-3 rounded-xl px-3 py-2 whitespace-nowrap transition";
 
   return (
     <div className="flex h-dvh flex-col md:flex-row">
-      <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface p-3 text-sm md:w-60 md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-b-0">
+      <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface/70 p-3 text-sm backdrop-blur-xl md:w-60 md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-b-0">
         <div className="flex shrink-0 items-center gap-3 px-1 md:mb-4">
           <span className="rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 p-2 text-white shadow-sm shadow-indigo-500/30"><Sparkles size={18} /></span>
           <span className="hidden min-w-0 md:block">
@@ -75,13 +76,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         )}
-        {NAV.map(([href, label, Icon]) => (
-          <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
-            className={`${row} text-zinc-500 hover:bg-zinc-500/10 hover:text-foreground aria-[current=page]:bg-indigo-500/10 aria-[current=page]:font-medium aria-[current=page]:text-indigo-700 dark:aria-[current=page]:text-indigo-300`}>
+        {NAV.map(([href, label, Icon, group]) => (
+          <Fragment key={href}>
+          {group && <span className="mt-4 mb-1 hidden px-3 text-[11px] font-semibold tracking-wider text-zinc-500/70 uppercase md:block">{group}</span>}
+          <Link href={href} aria-current={pathname === href ? "page" : undefined}
+            className={`${row} text-zinc-500 hover:bg-zinc-500/10 hover:text-foreground aria-[current=page]:bg-linear-to-r aria-[current=page]:from-indigo-500/20 aria-[current=page]:to-violet-500/5 aria-[current=page]:font-medium aria-[current=page]:text-indigo-700 md:aria-[current=page]:before:absolute md:aria-[current=page]:before:inset-y-2 md:aria-[current=page]:before:left-0 md:aria-[current=page]:before:w-0.5 md:aria-[current=page]:before:rounded-full md:aria-[current=page]:before:bg-indigo-500 dark:aria-[current=page]:text-indigo-200`}>
             <Icon size={17} />
             {label}
             {guest && ACCOUNT_ONLY.includes(href) && <Lock size={13} className="ml-auto opacity-60" aria-label="Needs an account" />}
           </Link>
+          </Fragment>
         ))}
         <div className="shrink-0 md:mt-auto md:pt-4">
           {!me ? null : me.user.is_guest ? (

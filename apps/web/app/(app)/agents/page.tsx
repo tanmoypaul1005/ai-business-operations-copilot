@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Runs } from "@/components/runs";
 import { api } from "@/lib/api";
@@ -63,20 +64,36 @@ export default function Agents() {
 
   return (
     <>
-      <aside className="w-48 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 text-sm">
-        {!guest && <button className="btn mb-3 w-full" onClick={() => select("new")}>New agent</button>}
+      <aside className="w-56 shrink-0 space-y-1 overflow-y-auto border-r border-line bg-surface/70 p-3 text-sm">
+        {!guest && <button className="btn mb-3 w-full" onClick={() => select("new")}><Plus size={16} /> New agent</button>}
         {agents.map((a) => (
           <button key={a.id} onClick={() => select(a)}
-            className={`item block w-full truncate text-left ${a.id === id ? "item-active" : ""}`}>
-            {a.name}
+            title={a.name} className={`item flex w-full items-center gap-2.5 text-left ${a.id === id ? "item-active" : ""}`}>
+            <Bot size={16} className="shrink-0 text-indigo-500" />
+            <span className="truncate">{a.name}</span>
           </button>
         ))}
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
         {error && <p role="alert" className="mb-2 text-sm text-red-600">{error}</p>}
-        {!current && <p className="text-sm text-zinc-500">Select an agent to run or edit it.</p>}
+        {!current && (
+          <div className="mx-auto max-w-5xl">
+            <h1 className="title">AI Agents</h1>
+            <p className="mt-1 mb-6 text-sm text-zinc-500">Pick an agent to run it{guest ? "" : " or edit it"}.</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {agents.map((a) => (
+                <button key={a.id} onClick={() => select(a)} className="card flex flex-col items-start text-left transition hover:-translate-y-0.5 hover:border-indigo-500/50 hover:shadow-lg">
+                  <span className="mb-4 rounded-xl bg-linear-to-br from-violet-500 to-fuchsia-500 p-3 text-white shadow-md"><Bot size={20} /></span>
+                  <span className="font-medium">{a.name}</span>
+                  <span className="mt-1 line-clamp-3 text-sm text-zinc-500">{a.description}</span>
+                  <span className="mt-4 rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs text-indigo-600 dark:text-indigo-300">{a.tools.length} tools</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {current && (
-          <div className="max-w-3xl space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4">
             {id && <Runs key={id} kind="agents" id={id} />}
             <form key={id || "new"} onSubmit={save} className="card flex flex-col gap-3 text-sm">
               <input className="input" name="name" placeholder="Name" defaultValue={current.name} required />
