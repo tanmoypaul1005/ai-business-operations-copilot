@@ -62,16 +62,28 @@ export function MicButton({ onText, onError }: { onText: (text: string) => void;
   }
 
   if (!supported) return null;
+  const bangla = lang === "bn-BD";
   return (
     <>
-      {listening && <span className="max-w-48 truncate text-xs text-zinc-500" aria-live="polite">{heard || "Listening…"}</span>}
-      <select className="input w-24! py-1.5! text-xs!" value={lang} disabled={listening} onChange={(e) => setLang(e.target.value)} aria-label="Voice language">
-        <option value="bn-BD">বাংলা</option>
-        <option value="en-US">English</option>
-      </select>
-      <button type="button" className={`icon-btn ${listening ? "animate-pulse text-red-500!" : ""}`} onClick={toggle}
+      {listening && (
+        // floats above the composer, which is the nearest positioned ancestor
+        <div className="absolute inset-x-0 bottom-full mb-2 flex items-center gap-3 rounded-2xl border border-indigo-500/30 bg-surface px-4 py-3 text-sm shadow-lg">
+          <span className="relative flex size-2.5 shrink-0">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-red-500" />
+          </span>
+          <span className={`min-w-0 flex-1 ${heard ? "" : "text-zinc-500"}`} aria-live="polite">
+            {heard || (bangla ? "শুনছি… বলুন" : "Listening… speak now")}
+          </span>
+        </div>
+      )}
+      <button type="button" className="icon-btn min-w-10 text-xs font-medium" disabled={listening} onClick={() => setLang(bangla ? "en-US" : "bn-BD")}
+        aria-label={`Voice language: ${bangla ? "Bangla" : "English"}. Switch`} title="Switch voice language">
+        {bangla ? "বাং" : "EN"}
+      </button>
+      <button type="button" className={`icon-btn size-9 rounded-xl! ${listening ? "bg-red-500! text-white!" : ""}`} onClick={toggle}
         aria-pressed={listening} aria-label={listening ? "Stop voice input" : "Start voice input"} title={listening ? "Stop listening" : "Speak"}>
-        {listening ? <Square size={16} /> : <Mic size={16} />}
+        {listening ? <Square size={16} /> : <Mic size={18} />}
       </button>
     </>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Archive, ArchiveRestore, ArrowUp, Copy, FileText, Pencil, Plus, RotateCcw, Sparkles, Square, ThumbsDown,
+  Archive, ArchiveRestore, ArrowUp, Copy, FileText, Lightbulb, Mail, Pencil, Plus, RotateCcw, Sparkles, Square, ThumbsDown,
   ThumbsUp, Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -22,6 +22,12 @@ type Message = {
 type Conversation = { id: string; title: string; knowledge_base_ids: string[]; provider: string; model: string };
 type Kb = { id: string; name: string };
 type Models = { providers: { name: string; configured: boolean; models: string[] }[] };
+
+const SUGGESTIONS = [
+  { icon: FileText, text: "Summarise my documents", hint: "Key points from your files" },
+  { icon: Mail, text: "Draft a reply to a customer", hint: "Polite and ready to send" },
+  { icon: Lightbulb, text: "Ideas to increase sales", hint: "Practical next steps" },
+];
 
 export default function Chat() {
   const [q, setQ] = useState("");
@@ -165,9 +171,13 @@ export default function Chat() {
                 <span className="mb-4 inline-block rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 p-4 text-white shadow-lg shadow-indigo-500/30"><Sparkles size={28} /></span>
                 <h1 className="title">How can I help you today?</h1>
                 <p className="mt-2 text-sm text-zinc-500">Pick a knowledge base below to get answers from your own documents.</p>
-                <div className="mt-6 flex flex-wrap justify-center gap-2">
-                  {["Summarise my documents", "Draft a reply to a customer", "Ideas to increase sales"].map((s) => (
-                    <button key={s} className="btn-soft" onClick={() => setInput(s)}>{s}</button>
+                <div className="mt-8 grid gap-3 text-left sm:grid-cols-3">
+                  {SUGGESTIONS.map(({ icon: Icon, text, hint }) => (
+                    <button key={text} className="card p-4! transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md" onClick={() => setInput(text)}>
+                      <Icon size={18} className="mb-3 text-indigo-500" />
+                      <span className="block text-sm font-medium">{text}</span>
+                      <span className="mt-1 block text-xs text-zinc-500">{hint}</span>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -211,8 +221,8 @@ export default function Chat() {
         </div>
         {(error || list.error) && <p role="alert" className="px-4 text-center text-sm text-red-600">{error || list.error}</p>}
         <form onSubmit={send} className="px-4 pb-4">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-2 shadow-lg shadow-black/5 transition focus-within:border-indigo-500">
-            <textarea className="max-h-40 w-full resize-none bg-transparent px-3 py-2 text-sm focus:outline-none" rows={2} value={input}
+          <div className="relative mx-auto max-w-3xl rounded-3xl border border-line bg-surface p-2.5 shadow-lg shadow-black/5 transition focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10">
+            <textarea className="field-sizing-content max-h-40 w-full resize-none bg-transparent px-3 py-2 text-sm focus:outline-none" rows={2} value={input}
               onChange={(e) => setInput(e.target.value)} placeholder="Message Copilot…" aria-label="Message"
               onKeyDown={(e) => {
                 // Enter sends, Shift+Enter adds a line; ignore Enter while an input method is composing
