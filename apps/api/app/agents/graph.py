@@ -1,5 +1,6 @@
 """LangGraph tool-calling agent: agent -> (approval) -> tools -> agent, with limits and interrupts."""
 import operator
+import time
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -20,8 +21,9 @@ class State(TypedDict):
 
 
 def build(ctx: toolkit.ToolContext, available: dict[str, toolkit.Tool], *, provider: str, model: str,
-          temperature: float, max_iterations: int, checkpointer):
+          temperature: float, max_iterations: int, checkpointer, thread_id: str):
     async def agent(state: State) -> dict[str, Any]:
+        started = time.perf_counter()
         result = await registry.complete(
             ctx.org, ctx.user_id, "agent", state["messages"], provider=provider, model=model,
             temperature=temperature, tools=[t.spec for t in available.values()] or None)
@@ -29,6 +31,11 @@ def build(ctx: toolkit.ToolContext, available: dict[str, toolkit.Tool], *, provi
         update: dict[str, Any] = {
             "messages": [result.message()], "iterations": state["iterations"] + 1,
             "usage": [[result.input_tokens, result.output_tokens, cost]],
+            # thread and n locate the checkpoint taken just before this call, for forking
+            "events": [{"type": "llm", "thread": thread_id, "n": state["iterations"] + 1, "model": model,
+                        "input_tokens": result.input_tokens, "output_tokens": result.output_tokens, "cost": cost,
+                        "latency_ms": int((time.perf_counter() - started) * 1000), "result": result.text[:4000],
+                        "tool_calls": [{"name": c["name"], "args": c["args"]} for c in result.tool_calls]}],
         }
         if not result.tool_calls:
             update["status"] = "completed"
@@ -56,6 +63,7 @@ def build(ctx: toolkit.ToolContext, available: dict[str, toolkit.Tool], *, provi
         messages, events = [], []
         for call in state["messages"][-1]["tool_calls"]:
             tool = available.get(call["name"])
+            started = time.perf_counter()
             if tool is None:
                 ok, content = False, "Error: unknown or unavailable tool"
             elif tool.requires_approval and not state["approved"]:
@@ -65,7 +73,7 @@ def build(ctx: toolkit.ToolContext, available: dict[str, toolkit.Tool], *, provi
             messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
                              "provider_call_id": call.get("provider_call_id"), "content": content})
             events.append({"type": "tool", "name": call["name"], "args": call["args"], "ok": ok,
-                           "result": content[:1500]})
+                           "result": content[:1500], "latency_ms": int((time.perf_counter() - started) * 1000)})
         return {"messages": messages, "events": events, "approved": False}
 
     def limit(state: State) -> dict[str, Any]:

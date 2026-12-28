@@ -65,6 +65,11 @@ class Ctx:
         if not self.can(permission):
             raise HTTPException(403, f"Missing permission: {permission}")
 
+    def require_account(self) -> None:
+        """For features that visitors without an account may not use."""
+        if self.user.is_guest:
+            raise HTTPException(403, "Create a free account to use this feature")
+
     def require_admin(self) -> None:
         if self.role not in ADMIN_ROLES:
             raise HTTPException(403, "Administrator role required")
@@ -84,6 +89,10 @@ async def current_ctx(request: Request, user: User = Depends(current_user)) -> C
     if not org:
         raise HTTPException(404, "Organization not found")
     return Ctx(user, org, Role.SUPER_ADMIN if user.is_super_admin else membership.role)
+
+
+async def account_only(ctx: Ctx = Depends(current_ctx)) -> None:
+    ctx.require_account()
 
 
 async def _hit(name: str, window: int) -> int:

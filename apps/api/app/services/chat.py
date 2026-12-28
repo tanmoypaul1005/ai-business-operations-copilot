@@ -63,6 +63,7 @@ async def generate(ctx: Ctx, conv: Conversation, query: str) -> AsyncIterator[tu
         if conv.summary:
             system.append(f"Summary of earlier conversation:\n{conv.summary}")
         messages = [{"role": "system", "content": "\n\n".join(system)}, *history]
+        await registry.check_budget(ctx.org, ctx.user_id)
         async for kind, data in registry.get_provider(ctx.org, provider).stream(
                 messages, model, temperature=conv.temperature, max_tokens=conv.max_tokens):
             if kind == "text":

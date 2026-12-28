@@ -49,6 +49,8 @@ class OrgUpdate(BaseModel):
     member_permissions: list[str] | None = None
     default_provider: Literal["", "openai", "gemini"] | None = None
     default_model: str | None = Field(None, max_length=100)
+    monthly_budget_usd: float | None = Field(None, ge=0)
+    monthly_token_quota: int | None = Field(None, ge=0)
 
 
 class InviteIn(BaseModel):
@@ -142,6 +144,13 @@ class AgentIn(BaseModel):
 
 class RunIn(BaseModel):
     input: str = Field(min_length=1, max_length=20000)
+
+
+class ForkIn(BaseModel):
+    step: int = Field(ge=0)  # index into the execution's steps; must be an LLM call
+    instructions: str | None = Field(None, max_length=8000)
+    provider: Literal["", "openai", "gemini"] = ""
+    model: str = Field("", max_length=100)
 
 
 class ApprovalIn(BaseModel):

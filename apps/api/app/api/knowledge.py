@@ -70,6 +70,9 @@ async def upload(kb_id: str, files: list[UploadFile], folder: str = Form("", max
     await rate_limit(f"upload:{ctx.user_id}", 30)
     if len(files) > 10:
         raise HTTPException(400, "Upload at most 10 files at a time")
+    allowed = get_settings().guest_max_documents
+    if ctx.user.is_guest and await ctx.repo(KnowledgeDocument).count({"uploaded_by": ctx.user_id}) + len(files) > allowed:
+        raise HTTPException(403, f"Guests can keep {allowed} documents. Create a free account to add more.")
     created, rejected = [], []
     limit = get_settings().max_upload_mb * 1024 * 1024
     for file in files:
@@ -141,6 +144,7 @@ async def evaluations(ctx: Ctx = Depends(current_ctx)):
 
 @router.post("/evaluations", status_code=201)
 async def evaluate(body: EvaluationIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("documents.write")
     await ctx.repo(KnowledgeBase).get(body.knowledge_base_id)
     item = await ctx.repo(Evaluation).add(knowledge_base_id=body.knowledge_base_id, name=body.name,

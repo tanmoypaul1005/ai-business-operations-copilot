@@ -6,7 +6,7 @@ from app.agents import runner, tools as toolkit
 from app.agents.workflow_graph import validate_steps
 from app.core.deps import Ctx, current_ctx, rate_limit
 from app.models import Agent, Execution, KnowledgeBase, McpConnection, Workflow
-from app.schemas import AgentIn, ApprovalIn, RunIn, WorkflowIn
+from app.schemas import AgentIn, ApprovalIn, ForkIn, RunIn, WorkflowIn
 from app.services.orgs import log_activity
 from app.utils.common import SSE_HEADERS, out, sse
 
@@ -39,6 +39,7 @@ async def _check_agent(ctx: Ctx, body: AgentIn) -> None:
 
 @router.post("/agents", status_code=201)
 async def create_agent(body: AgentIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     await _check_agent(ctx, body)
     return out(await ctx.repo(Agent).add(**body.model_dump()))
@@ -46,6 +47,7 @@ async def create_agent(body: AgentIn, ctx: Ctx = Depends(current_ctx)):
 
 @router.put("/agents/{agent_id}")
 async def update_agent(agent_id: str, body: AgentIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     repo = ctx.repo(Agent)
     agent = await repo.get(agent_id)
@@ -55,6 +57,7 @@ async def update_agent(agent_id: str, body: AgentIn, ctx: Ctx = Depends(current_
 
 @router.delete("/agents/{agent_id}")
 async def delete_agent(agent_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("agents.manage")
     await ctx.repo(Agent).delete(agent_id)
     return {"ok": True}
@@ -99,12 +102,14 @@ def _validated(body: WorkflowIn) -> dict:
 
 @router.post("/workflows", status_code=201)
 async def create_workflow(body: WorkflowIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     return out(await ctx.repo(Workflow).add(**_validated(body)))
 
 
 @router.put("/workflows/{workflow_id}")
 async def update_workflow(workflow_id: str, body: WorkflowIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     repo = ctx.repo(Workflow)
     return out(await repo.update(await repo.get(workflow_id), **_validated(body)))
@@ -112,6 +117,7 @@ async def update_workflow(workflow_id: str, body: WorkflowIn, ctx: Ctx = Depends
 
 @router.delete("/workflows/{workflow_id}")
 async def delete_workflow(workflow_id: str, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     ctx.require("workflows.manage")
     await ctx.repo(Workflow).delete(workflow_id)
     return {"ok": True}
@@ -119,6 +125,7 @@ async def delete_workflow(workflow_id: str, ctx: Ctx = Depends(current_ctx)):
 
 @router.post("/workflows/{workflow_id}/run")
 async def run_workflow(workflow_id: str, body: RunIn, ctx: Ctx = Depends(current_ctx)):
+    ctx.require_account()
     return await _start(ctx, "workflow", await ctx.repo(Workflow).get(workflow_id), body.input)
 
 
@@ -132,6 +139,27 @@ async def executions(kind: str = "", target_id: str = "", ctx: Ctx = Depends(cur
     if target_id:
         query["target_id"] = target_id
     return [out(e) for e in await ctx.repo(Execution).find(query).sort("-created_at").limit(100).to_list()]
+
+
+@router.post("/executions/{execution_id}/fork")
+async def fork(execution_id: str, body: ForkIn, ctx: Ctx = Depends(current_ctx)):
+    """Re-runs an agent from one of its LLM calls, optionally with different instructions or model."""
+    ctx.require("agents.run")
+    await rate_limit(f"run:{ctx.user_id}", 20)
+    source = await ctx.repo(Execution).get(execution_id)
+    if ctx.role == "MEMBER" and source.user_id != ctx.user_id:
+        raise HTTPException(404, "Execution not found")
+    step = source.steps[body.step] if body.step < len(source.steps) else {}
+    if source.kind != "agent" or step.get("type") != "llm":
+        raise HTTPException(400, "You can only fork from an LLM call of an agent run")
+    changed = {k: v for k, v in body.model_dump(exclude={"step"}).items() if v or (k == "instructions" and v == "")}
+    earlier = [{**s, "inherited": True} for s in source.steps[:body.step] if s.get("type") != "fork"]
+    execution = await ctx.repo(Execution).add(
+        kind="agent", target_id=source.target_id, target_name=source.target_name, user_id=ctx.user_id,
+        input=source.input, parent_id=str(source.id), fork_step=step["n"], overrides=changed,
+        steps=[*earlier, {"type": "fork", "thread": step["thread"], "n": step["n"]}])
+    await log_activity(ctx.org_id, ctx.user_id, "execution.forked", source.target_name)
+    return _stream(ctx, execution)
 
 
 @router.post("/executions/{execution_id}/approval")

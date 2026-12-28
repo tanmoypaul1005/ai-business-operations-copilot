@@ -1,10 +1,16 @@
 "use client";
 
+import {
+  Archive, ArchiveRestore, ArrowUp, Copy, FileText, Lightbulb, Mail, Pencil, Plus, RotateCcw, Sparkles, Square, ThumbsDown,
+  ThumbsUp, Trash2,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import "highlight.js/styles/github-dark.css";
+import { MicButton } from "@/components/mic-button";
+import { ListSkeleton } from "@/components/skeleton";
 import { api, stream } from "@/lib/api";
 import { useData } from "@/lib/use-data";
 
@@ -16,6 +22,12 @@ type Message = {
 type Conversation = { id: string; title: string; knowledge_base_ids: string[]; provider: string; model: string };
 type Kb = { id: string; name: string };
 type Models = { providers: { name: string; configured: boolean; models: string[] }[] };
+
+const SUGGESTIONS = [
+  { icon: FileText, text: "Summarise my documents", hint: "Key points from your files" },
+  { icon: Mail, text: "Draft a reply to a customer", hint: "Polite and ready to send" },
+  { icon: Lightbulb, text: "Ideas to increase sales", hint: "Practical next steps" },
+];
 
 export default function Chat() {
   const [q, setQ] = useState("");
@@ -29,6 +41,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
 
@@ -52,7 +65,10 @@ export default function Chat() {
     setError("");
     setCurrent(id);
     setMessages([]);
-    if (id) await fetchMessages(id).catch(fail);
+    if (!id) return;
+    setOpening(true);
+    await fetchMessages(id).catch(fail);
+    setOpening(false);
   }
 
   async function choose(kbId: string, chosen: string) {
@@ -125,63 +141,112 @@ export default function Chat() {
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-zinc-200 p-3 text-sm sm:block dark:border-zinc-800">
-        <button className="btn mb-2 w-full" disabled={busy} onClick={() => open("")}>New chat</button>
-        <input className="input mb-2" placeholder="Search" aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
-        <label className="mb-2 block text-zinc-500"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Archived</label>
-        {list.data?.map((c) => (
-          <div key={c.id} className={`group flex items-center gap-1 rounded px-2 py-1 ${c.id === current ? "bg-zinc-100 dark:bg-zinc-800" : ""}`}>
-            <button className="flex-1 truncate text-left" disabled={busy} onClick={() => open(c.id)}>{c.title}</button>
-            <button aria-label="Rename conversation" title="Rename" disabled={busy}
-              onClick={() => { const title = prompt("New title", c.title)?.trim(); if (title) change(c.id, "PATCH", { title }); }}>✎</button>
-            <button aria-label={archived ? "Restore conversation" : "Archive conversation"} title={archived ? "Restore" : "Archive"} disabled={busy}
-              onClick={() => change(c.id, "PATCH", { archived: !archived })}>{archived ? "↩" : "▾"}</button>
-            <button aria-label="Delete conversation" title="Delete" disabled={busy}
-              onClick={() => confirm("Delete this conversation?") && change(c.id, "DELETE")}>×</button>
-          </div>
-        ))}
-      </aside>
-      <main className="flex min-w-0 flex-1 flex-col">
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {!messages.length && <p className="text-sm text-zinc-500">Ask a question. Pick a knowledge base to answer from your documents.</p>}
-          {messages.map((m, i) => (
-            <div key={m.id} className={`max-w-3xl rounded-lg p-3 text-sm ${m.role === "user" ? "ml-auto bg-zinc-100 whitespace-pre-wrap dark:bg-zinc-800" : ""}`}>
-              {m.role === "user" ? m.content : m.content ? (
-                <div className="markdown">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{m.content}</ReactMarkdown>
-                </div>
-              ) : !m.error && "…"}
-              {m.error && <p className="text-red-600">{m.error}</p>}
-              {m.citations?.map((c) => (
-                <p key={c.number} className="mt-1 text-xs text-zinc-500" title={c.snippet}>[{c.number}] {c.filename}{c.page ? `, page ${c.page}` : ""}</p>
-              ))}
-              {m.role === "assistant" && !busy && (
-                <div className="mt-2 flex flex-wrap gap-3 text-xs text-zinc-500">
-                  <button className="underline" onClick={() => navigator.clipboard.writeText(m.content)}>Copy</button>
-                  {i === messages.length - 1 && current && <button className="underline" onClick={regenerate}>{m.error ? "Retry" : "Regenerate"}</button>}
-                  {m.id !== "pending" && <>
-                    <button aria-pressed={m.feedback === 1} className="aria-pressed:font-bold" onClick={() => rate(m, 1)}>Good</button>
-                    <button aria-pressed={m.feedback === -1} className="aria-pressed:font-bold" onClick={() => rate(m, -1)}>Bad</button>
-                  </>}
-                  {!!m.output_tokens && <span>{m.input_tokens} in · {m.output_tokens} out · {((m.response_ms ?? 0) / 1000).toFixed(1)}s</span>}
-                </div>
-              )}
+      <aside className="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto border-r border-line p-3 text-sm md:flex">
+        <button className="btn" disabled={busy} onClick={() => open("")}><Plus size={16} /> New chat</button>
+        <input className="input" placeholder="Search chats" aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="flex items-center gap-2 px-1 text-xs text-zinc-500"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived</label>
+        <div className="space-y-0.5">
+          {!list.data && !list.error && <ListSkeleton />}
+          {list.data?.map((c) => (
+            <div key={c.id} className={`group item flex items-center py-1.5! ${c.id === current ? "item-active" : ""}`}>
+              <button className="flex-1 truncate text-left" disabled={busy} onClick={() => open(c.id)}>{c.title}</button>
+              <span className="hidden group-focus-within:flex group-hover:flex">
+                <button className="icon-btn p-1!" aria-label="Rename conversation" title="Rename" disabled={busy}
+                  onClick={() => { const title = prompt("New title", c.title)?.trim(); if (title) change(c.id, "PATCH", { title }); }}><Pencil size={14} /></button>
+                <button className="icon-btn p-1!" aria-label={archived ? "Restore conversation" : "Archive conversation"} title={archived ? "Restore" : "Archive"} disabled={busy}
+                  onClick={() => change(c.id, "PATCH", { archived: !archived })}>{archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}</button>
+                <button className="icon-btn p-1!" aria-label="Delete conversation" title="Delete" disabled={busy}
+                  onClick={() => confirm("Delete this conversation?") && change(c.id, "DELETE")}><Trash2 size={14} /></button>
+              </span>
             </div>
           ))}
         </div>
-        {(error || list.error) && <p role="alert" className="px-4 text-sm text-red-600">{error || list.error}</p>}
-        <form onSubmit={send} className="flex flex-wrap gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800">
-          <select className="input w-44!" value={kb} disabled={busy} onChange={(e) => choose(e.target.value, model)} aria-label="Knowledge base">
-            <option value="">No documents</option>
-            {kbs.data?.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-          </select>
-          <select className="input w-44!" value={model} disabled={busy} onChange={(e) => choose(kb, e.target.value)} aria-label="Model">
-            <option value="">Default model</option>
-            {models.data?.providers.filter((p) => p.configured).flatMap((p) => p.models.map((name) => <option key={`${p.name}:${name}`} value={`${p.name}:${name}`}>{name}</option>))}
-          </select>
-          <input className="input min-w-40 flex-1" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message" aria-label="Message" />
-          {busy ? <button type="button" className="btn" onClick={() => { controller.current?.abort(); }}>Stop</button>
-            : <button className="btn" disabled={!input.trim()}>Send</button>}
+      </aside>
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
+            {opening && <ListSkeleton rows={5} />}
+            {!messages.length && !opening && (
+              <div className="m-auto text-center">
+                <span className="mb-4 inline-block rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 p-4 text-white shadow-lg shadow-indigo-500/30"><Sparkles size={28} /></span>
+                <h1 className="title">How can I help you today?</h1>
+                <p className="mt-2 text-sm text-zinc-500">Pick a knowledge base below to get answers from your own documents.</p>
+                <div className="mt-8 grid gap-3 text-left sm:grid-cols-3">
+                  {SUGGESTIONS.map(({ icon: Icon, text, hint }) => (
+                    <button key={text} className="card p-4! transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md" onClick={() => setInput(text)}>
+                      <Icon size={18} className="mb-3 text-indigo-500" />
+                      <span className="block text-sm font-medium">{text}</span>
+                      <span className="mt-1 block text-xs text-zinc-500">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m, i) => m.role === "user" ? (
+              <div key={m.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-linear-to-br from-indigo-500 to-violet-600 px-4 py-2.5 text-sm whitespace-pre-wrap text-white shadow-sm">{m.content}</div>
+            ) : (
+              <div key={m.id} className="flex gap-3 text-sm">
+                <span className="h-fit shrink-0 rounded-xl bg-indigo-500/10 p-2 text-indigo-500"><Sparkles size={16} /></span>
+                <div className="min-w-0 flex-1 pt-1">
+                  {m.content ? (
+                    <div className="markdown">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{m.content}</ReactMarkdown>
+                    </div>
+                  ) : !m.error && <span className="inline-block animate-pulse text-zinc-500">Thinking…</span>}
+                  {m.error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-600 dark:text-red-400">{m.error}</p>}
+                  {!!m.citations?.length && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {m.citations.map((c) => (
+                        <span key={c.number} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-zinc-500" title={c.snippet}>
+                          <FileText size={12} /> [{c.number}] {c.filename}{c.page ? `, page ${c.page}` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {!busy && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-zinc-500">
+                      <button className="icon-btn" aria-label="Copy" title="Copy" onClick={() => navigator.clipboard.writeText(m.content)}><Copy size={14} /></button>
+                      {i === messages.length - 1 && current && <button className="icon-btn" aria-label="Regenerate" title={m.error ? "Retry" : "Regenerate"} onClick={regenerate}><RotateCcw size={14} /></button>}
+                      {m.id !== "pending" && <>
+                        <button className="icon-btn" aria-label="Good answer" title="Good answer" aria-pressed={m.feedback === 1} onClick={() => rate(m, 1)}><ThumbsUp size={14} /></button>
+                        <button className="icon-btn" aria-label="Bad answer" title="Bad answer" aria-pressed={m.feedback === -1} onClick={() => rate(m, -1)}><ThumbsDown size={14} /></button>
+                      </>}
+                      {!!m.output_tokens && <span className="ml-2">{m.input_tokens} in · {m.output_tokens} out · {((m.response_ms ?? 0) / 1000).toFixed(1)}s</span>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {(error || list.error) && <p role="alert" className="px-4 text-center text-sm text-red-600">{error || list.error}</p>}
+        <form onSubmit={send} className="px-4 pb-4">
+          <div className="relative mx-auto max-w-3xl rounded-3xl border border-line bg-surface p-2.5 shadow-lg shadow-black/5 transition focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10">
+            <textarea className="field-sizing-content max-h-40 w-full resize-none bg-transparent px-3 py-2 text-sm focus:outline-none" rows={2} value={input}
+              onChange={(e) => setInput(e.target.value)} placeholder="Message Copilot…" aria-label="Message"
+              onKeyDown={(e) => {
+                // Enter sends, Shift+Enter adds a line; ignore Enter while an input method is composing
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }} />
+            <div className="flex flex-wrap items-center gap-2">
+              <select className="input w-40! py-1.5! text-xs!" value={kb} disabled={busy} onChange={(e) => choose(e.target.value, model)} aria-label="Knowledge base">
+                <option value="">No documents</option>
+                {kbs.data?.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+              </select>
+              <select className="input w-44! py-1.5! text-xs!" value={model} disabled={busy} onChange={(e) => choose(kb, e.target.value)} aria-label="Model">
+                <option value="">Default model</option>
+                {models.data?.providers.filter((p) => p.configured).flatMap((p) => p.models.map((name) => <option key={`${p.name}:${name}`} value={`${p.name}:${name}`}>{name}</option>))}
+              </select>
+              <div className="ml-auto flex items-center gap-2">
+                {!busy && <MicButton onText={(text) => setInput((v) => (v.trim() ? `${v.trimEnd()} ${text}` : text))} onError={setError} />}
+                {busy ? <button type="button" className="btn px-2.5!" aria-label="Stop" title="Stop" onClick={() => { controller.current?.abort(); }}><Square size={16} /></button>
+                  : <button className="btn px-2.5!" aria-label="Send" title="Send" disabled={!input.trim()}><ArrowUp size={16} /></button>}
+              </div>
+            </div>
+          </div>
         </form>
       </main>
     </>

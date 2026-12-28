@@ -1,8 +1,10 @@
 "use client";
 
+import { Bot, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Runs } from "@/components/runs";
 import { api } from "@/lib/api";
+import { useData } from "@/lib/use-data";
 
 type Agent = {
   id: string; name: string; description: string; instructions: string; builtin: boolean; enabled: boolean;
@@ -20,6 +22,7 @@ export default function Agents() {
   const [selected, setSelected] = useState<Agent | "new" | null>(null);
   const [error, setError] = useState("");
 
+  const guest = !!useData<{ user: { is_guest: boolean } }>("/auth/me").data?.user.is_guest;
   const fail = (e: Error) => setError(e.message);
   const load = useCallback(() => api<Agent[]>("/agents").then(setAgents).catch(fail), []);
   const id = selected && selected !== "new" ? selected.id : "";
@@ -61,20 +64,36 @@ export default function Agents() {
 
   return (
     <>
-      <aside className="w-48 shrink-0 overflow-y-auto border-r border-zinc-200 p-3 text-sm dark:border-zinc-800">
-        <button className="btn mb-3 w-full" onClick={() => select("new")}>New agent</button>
+      <aside className="w-56 shrink-0 space-y-1 overflow-y-auto border-r border-line bg-surface/70 p-3 text-sm">
+        {!guest && <button className="btn mb-3 w-full" onClick={() => select("new")}><Plus size={16} /> New agent</button>}
         {agents.map((a) => (
           <button key={a.id} onClick={() => select(a)}
-            className={`block w-full truncate rounded px-2 py-2 text-left ${a.id === id ? "bg-zinc-100 dark:bg-zinc-800" : ""}`}>
-            {a.name}
+            title={a.name} className={`item flex w-full items-center gap-2.5 text-left ${a.id === id ? "item-active" : ""}`}>
+            <Bot size={16} className="shrink-0 text-indigo-500" />
+            <span className="truncate">{a.name}</span>
           </button>
         ))}
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
         {error && <p role="alert" className="mb-2 text-sm text-red-600">{error}</p>}
-        {!current && <p className="text-sm text-zinc-500">Select an agent to run or edit it.</p>}
+        {!current && (
+          <div className="mx-auto max-w-5xl">
+            <h1 className="title">AI Agents</h1>
+            <p className="mt-1 mb-6 text-sm text-zinc-500">Pick an agent to run it{guest ? "" : " or edit it"}.</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {agents.map((a) => (
+                <button key={a.id} onClick={() => select(a)} className="card flex flex-col items-start text-left transition hover:-translate-y-0.5 hover:border-indigo-500/50 hover:shadow-lg">
+                  <span className="mb-4 rounded-xl bg-linear-to-br from-violet-500 to-fuchsia-500 p-3 text-white shadow-md"><Bot size={20} /></span>
+                  <span className="font-medium">{a.name}</span>
+                  <span className="mt-1 line-clamp-3 text-sm text-zinc-500">{a.description}</span>
+                  <span className="mt-4 rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs text-indigo-600 dark:text-indigo-300">{a.tools.length} tools</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {current && (
-          <div className="max-w-3xl space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4">
             {id && <Runs key={id} kind="agents" id={id} />}
             <form key={id || "new"} onSubmit={save} className="card flex flex-col gap-3 text-sm">
               <input className="input" name="name" placeholder="Name" defaultValue={current.name} required />
@@ -95,9 +114,10 @@ export default function Agents() {
                   <label key={k.id}><input type="checkbox" name="kbs" value={k.id} defaultChecked={current.knowledge_base_ids.includes(k.id)} /> {k.name}</label>
                 ))}
               </fieldset>
-              <div className="flex gap-3">
+              {guest && <p className="text-zinc-500">Sign in to create or change agents.</p>}
+              <div className={guest ? "hidden" : "flex gap-3"}>
                 <button className="btn">Save</button>
-                {id && !(current as Agent).builtin && <button type="button" className="underline" onClick={remove}>Delete</button>}
+                {id && !(current as Agent).builtin && <button type="button" className="link" onClick={remove}>Delete</button>}
               </div>
             </form>
           </div>

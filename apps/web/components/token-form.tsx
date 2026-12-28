@@ -31,7 +31,7 @@ export function TokenForm({ title, path, button, done, field, withToken = true }
         <button className="btn">{button}</button>
       </form>
       {message && <p role="status" className="mt-3 text-sm">{message}</p>}
-      <Link href="/login" className="mt-4 block text-sm underline">Go to sign in</Link>
+      <Link href="/login" className="mt-4 block text-sm link">Go to sign in</Link>
     </main>
   );
 }

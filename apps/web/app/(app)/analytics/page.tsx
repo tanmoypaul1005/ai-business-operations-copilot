@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Chart, fillDays } from "@/components/chart";
+import { PageSkeleton } from "@/components/skeleton";
 import { useData } from "@/lib/use-data";
 
 type Business = {
@@ -22,7 +23,7 @@ const day = (ago: number) => new Date(Date.now() - ago * 864e5).toLocaleDateStri
 // the dates depend on the visitor's clock, so they cannot be prerendered
 export default function Analytics() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-zinc-500">Loading…</p>}>
+    <Suspense fallback={<div className="w-full p-6"><PageSkeleton cards={4} /></div>}>
       <AnalyticsView />
     </Suspense>
   );
@@ -34,16 +35,18 @@ function AnalyticsView() {
   const usage = useData<Usage>(`/dashboard?start=${day(days - 1)}&end=${day(0)}&tz=${-new Date().getTimezoneOffset()}`);
   const b = business.data;
   const u = usage.data;
+  const trend = fillDays(u?.usage_trend ?? [], day(days - 1), day(0), { tokens: 0, cost: 0, requests: 0 });
 
   return (
     <main className="w-full overflow-y-auto p-6">
       <div className="mb-4 flex items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Analytics</h1>
+        <h1 className="mr-auto title">Analytics</h1>
         <select className="input w-auto!" aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
         </select>
       </div>
       {(business.error || usage.error) && <p role="alert" className="text-sm text-red-600">{business.error || usage.error}</p>}
+      {(!b || !u) && !business.error && !usage.error && <PageSkeleton cards={4} />}
       {b && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[["Revenue", b.revenue.toLocaleString()], ["Orders", b.orders], ["Average order", b.average_order_value], ["Customers", b.customers]].map(([label, value]) => (
@@ -52,10 +55,10 @@ function AnalyticsView() {
         </div>
       )}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {b && <Chart title="Revenue per day" data={b.daily} x="date" y="revenue" />}
+        {b && <Chart title="Revenue per day" data={fillDays(b.daily, day(days - 1), day(0), { revenue: 0, orders: 0 })} x="date" y="revenue" />}
         {b && <Chart title="Top products by revenue" data={b.top_products} x="name" y="revenue" />}
-        {u && <Chart title="AI requests per day" data={u.usage_trend} x="date" y="requests" />}
-        {u && <Chart title="Estimated AI cost per day (USD)" data={u.usage_trend} x="date" y="cost" />}
+        {u && <Chart title="AI requests per day" data={trend} x="date" y="requests" />}
+        {u && <Chart title="Estimated AI cost per day (USD)" data={trend} x="date" y="cost" />}
         {u && <Chart title="Tokens by model" data={u.by_model} x="model" y="tokens" />}
         {b && <Chart title="Orders by status" data={Object.entries(b.by_status).map(([status, count]) => ({ status, count }))} x="status" y="count" />}
         {b && (
@@ -67,23 +70,5 @@ function AnalyticsView() {
         )}
       </div>
     </main>
-  );
-}
-
-function Chart({ title, data, x, y }: { title: string; data: object[]; x: string; y: string }) {
-  return (
-    <section className="card">
-      <h2 className="mb-2 text-sm font-medium">{title}</h2>
-      {data.length ? (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={data}>
-            <XAxis dataKey={x} tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} width={45} />
-            <Tooltip cursor={{ opacity: 0.1 }} contentStyle={{ background: "var(--background)", color: "var(--foreground)" }} />
-            <Bar dataKey={y} fill="#6366f1" radius={[3, 3, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      ) : <p className="text-sm text-zinc-500">No data in this period.</p>}
-    </section>
   );
 }

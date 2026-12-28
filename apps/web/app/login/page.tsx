@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api, setOrg } from "@/lib/api";
@@ -30,8 +31,10 @@ export default function Login() {
   }
 
   return (
-    <main className="m-auto w-full max-w-sm p-6">
-      <h1 className="mb-6 text-2xl font-semibold">{register ? "Create account" : "Sign in"}</h1>
+    <main className="m-auto w-full max-w-md p-6">
+      <div className="card p-8! shadow-xl shadow-indigo-500/5">
+      <span className="mb-4 inline-block rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 p-3 text-white shadow-lg shadow-indigo-500/30"><Sparkles size={24} /></span>
+      <h1 className="mb-6 title">{register ? "Create account" : "Sign in"}</h1>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {register && (
           <>
@@ -45,13 +48,14 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? "Please wait…" : register ? "Register" : "Sign in"}</button>
       </form>
       {message && <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>}
-      <Link href="/forgot-password" className="mb-1 block text-sm underline">Forgot password?</Link>
-      <button className="mt-4 text-sm underline" onClick={() => { setRegister(!register); setMessage(""); }}>
+      <Link href="/forgot-password" className="mt-3 mb-1 block text-sm link">Forgot password?</Link>
+      <button className="mt-4 text-sm link" onClick={() => { setRegister(!register); setMessage(""); }}>
         {register ? "I already have an account" : "Create a new account"}
       </button>
-      <Link href="/overview" className="mt-3 block text-sm text-zinc-500 underline">
+      <Link href="/overview" className="mt-3 block text-sm text-zinc-500 link">
         Continue without an account
       </Link>
+      </div>
     </main>
   );
 }

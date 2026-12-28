@@ -46,7 +46,7 @@ export default function Orders() {
   return (
     <main className="w-full overflow-auto p-6">
       <div className="mb-4 flex flex-wrap gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Orders</h1>
+        <h1 className="mr-auto title">Orders</h1>
         <input className="input w-56!" placeholder="Search" aria-label="Search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <select className="input w-40!" aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="">All statuses</option>
@@ -76,14 +76,14 @@ export default function Orders() {
             onChange={(e) => change(api(`/orders/${o.id}`, "PATCH", { status: e.target.value }))}>
             {STATUSES.map((s) => <option key={s}>{s}</option>)}
           </select>
-          <button className="underline" onClick={() => confirm("Delete this order?") && change(api(`/orders/${o.id}`, "DELETE"))}>Delete</button>
+          <button className="link" onClick={() => confirm("Delete this order?") && change(api(`/orders/${o.id}`, "DELETE"))}>Delete</button>
         </div>
       ))}
       {!orders.length && <p className="py-4 text-sm text-zinc-500">No orders.</p>}
       <div className="mt-3 flex gap-3 text-sm">
-        <button className="underline disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <button className="link disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
         <span className="text-zinc-500">{total} total</span>
-        <button className="underline disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
+        <button className="link disabled:opacity-40" disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
       </div>
     </main>
   );
