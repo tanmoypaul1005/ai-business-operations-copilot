@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import agents, analytics, auth, business, chat, knowledge, mcp, orgs
+from app.api import agents, analytics, auth, business, chat, evaluations, knowledge, mcp, orgs
 from app.core.config import get_settings
 from app.core.db import close_db, connect_db, ping
 from app.llm.base import LLMError
@@ -42,7 +42,7 @@ def create_app() -> FastAPI:
     async def llm_error(request: Request, exc: LLMError):
         return JSONResponse({"detail": str(exc)}, status_code=502)
 
-    for module in (auth, orgs, chat, knowledge, agents, mcp, business, analytics):
+    for module in (auth, orgs, chat, knowledge, agents, mcp, business, analytics, evaluations):
         app.include_router(module.router, prefix="/api/v1")
 
     @app.get("/health")

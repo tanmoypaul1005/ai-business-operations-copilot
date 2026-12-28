@@ -351,8 +351,27 @@ class Activity(Tenant):
         indexes = [_tenant_index(("created_at", DESCENDING))]
 
 
+class EvaluationDataset(Tenant):
+    name: str
+    cases: list[dict[str, Any]] = []
+
+    class Settings:
+        name = "evaluation_datasets"
+        indexes = [_tenant_index(("created_at", DESCENDING))]
+
+
 class Evaluation(Tenant):
-    knowledge_base_id: str
+    """One run. Cases and configuration are copied in, so later edits don't rewrite history."""
+
+    knowledge_base_id: str = ""
+    dataset_id: str = ""
+    target: str = "rag"  # rag | agent
+    agent_id: str = ""
+    target_name: str = ""
+    provider: str = ""
+    model: str = ""
+    system_prompt: str = ""  # the prompt under test
+    judge_model: str = ""
     name: str
     status: str = "running"
     error: str = ""
@@ -368,5 +387,5 @@ class Evaluation(Tenant):
 DOCUMENTS = [
     User, Session, OneTimeToken, Organization, Membership, Invitation, ApiToken, Conversation, Message,
     Attachment, KnowledgeBase, KnowledgeDocument, Agent, Execution, Workflow, McpConnection, McpExecution,
-    Product, Customer, Order, Usage, Activity, Evaluation,
+    Product, Customer, Order, Usage, Activity, Evaluation, EvaluationDataset,
 ]

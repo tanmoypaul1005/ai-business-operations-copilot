@@ -40,4 +40,6 @@ cd apps/web; npm run lint; npm run build
 - [Time-travel debugger](docs/TIME_TRAVEL.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [Project status](docs/PROJECT_STATUS.md)
+- [AI evaluation](docs/AI_EVALUATION.md)
+- [Advanced feature status](docs/ADVANCED_FEATURE_STATUS.md)
    

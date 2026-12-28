@@ -119,12 +119,33 @@ class SearchIn(BaseModel):
 class EvalCase(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     expected: str = Field("", max_length=4000)
+    expected_sources: list[str] = Field([], max_length=10)
+    expected_tools: list[str] = Field([], max_length=10)
+
+
+class DatasetIn(BaseModel):
+    name: str = Name
+    cases: list[EvalCase] = Field(min_length=1, max_length=25)
 
 
 class EvaluationIn(BaseModel):
-    knowledge_base_id: str
     name: str = Name
-    cases: list[EvalCase] = Field(min_length=1, max_length=25)
+    target: Literal["rag", "agent"] = "rag"
+    knowledge_base_id: str = ""
+    agent_id: str = ""
+    dataset_id: str = ""
+    cases: list[EvalCase] = Field([], max_length=25)
+    provider: Literal["", "openai", "gemini"] = ""
+    model: str = Field("", max_length=100)
+    system_prompt: str = Field("", max_length=8000)
+
+    @model_validator(mode="after")
+    def complete(self):
+        if not (self.agent_id if self.target == "agent" else self.knowledge_base_id):
+            raise ValueError("Choose what to evaluate")
+        if not (self.dataset_id or self.cases):
+            raise ValueError("Give a dataset or test cases")
+        return self
 
 
 class AgentIn(BaseModel):
