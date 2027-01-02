@@ -1,9 +1,13 @@
+import hashlib
+from pathlib import Path
+
 import dns.asyncresolver
 import dns.resolver
 import redis.asyncio as redis
 from beanie import init_beanie
 from pymongo import AsyncMongoClient, MongoClient
 
+from app import models
 from app.core.config import get_settings
 from app.models import DOCUMENTS
 
@@ -26,11 +30,18 @@ async def connect_db() -> None:
     s = get_settings()
     _configure_dns()
     _client = AsyncMongoClient(s.mongodb_uri, tz_aware=True, serverSelectionTimeoutMS=8000)
-    await init_beanie(database=_client[s.mongodb_db], document_models=DOCUMENTS)
+    # Creating indexes takes many round trips and slows every cold start, so it only
+    # runs again after the models (or the rate limit storage) have changed.
+    signature = hashlib.sha256(Path(models.__file__).read_bytes() + str(bool(s.redis_url)).encode()).hexdigest()
+    current = await get_db().meta.find_one({"_id": "indexes"})
+    indexed = bool(current) and current["signature"] == signature
+    await init_beanie(database=get_db(), document_models=DOCUMENTS, skip_indexes=indexed)
     if s.redis_url:
         _redis = redis.from_url(s.redis_url, decode_responses=True)
-    else:
-        await get_db().rate_limits.create_index("expires_at", expireAfterSeconds=0)
+    if not indexed:
+        if not s.redis_url:
+            await get_db().rate_limits.create_index("expires_at", expireAfterSeconds=0)
+        await get_db().meta.update_one({"_id": "indexes"}, {"$set": {"signature": signature}}, upsert=True)
 
 
 def get_db():
