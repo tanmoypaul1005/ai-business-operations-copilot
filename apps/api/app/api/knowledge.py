@@ -5,10 +5,10 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from app.core.config import get_settings
 from app.core.deps import Ctx, current_ctx, rate_limit
 from app.llm.base import LLMError
-from app.models import Evaluation, KnowledgeBase, KnowledgeDocument
+from app.models import KnowledgeBase, KnowledgeDocument
 from app.rag import extract, vector
 from app.rag.retrieve import retrieve
-from app.schemas import EvaluationIn, KnowledgeBaseIn, SearchIn
+from app.schemas import KnowledgeBaseIn, SearchIn
 from app.services import storage
 from app.services.orgs import log_activity
 from app.tasks.worker import enqueue
@@ -135,26 +135,3 @@ async def search(body: SearchIn, ctx: Ctx = Depends(current_ctx)):
                               limit=body.limit, mode=body.mode, llm_rerank=body.rerank)
     except LLMError as e:
         raise HTTPException(400, str(e))
-
-
-@router.get("/evaluations")
-async def evaluations(ctx: Ctx = Depends(current_ctx)):
-    return [out(e) for e in await ctx.repo(Evaluation).find().sort("-created_at").limit(50).to_list()]
-
-
-@router.post("/evaluations", status_code=201)
-async def evaluate(body: EvaluationIn, ctx: Ctx = Depends(current_ctx)):
-    ctx.require_account()
-    ctx.require("documents.write")
-    await ctx.repo(KnowledgeBase).get(body.knowledge_base_id)
-    item = await ctx.repo(Evaluation).add(knowledge_base_id=body.knowledge_base_id, name=body.name,
-                                          cases=[c.model_dump() for c in body.cases])
-    await enqueue("run_evaluation", ctx.org_id, str(item.id), ctx.user_id)
-    return out(item)
-
-
-@router.delete("/evaluations/{evaluation_id}")
-async def delete_evaluation(evaluation_id: str, ctx: Ctx = Depends(current_ctx)):
-    ctx.require("documents.write")
-    await ctx.repo(Evaluation).delete(evaluation_id)
-    return {"ok": True}

@@ -5,6 +5,7 @@ const csrf = () => document.cookie.match(/(?:^|; )csrf_token=([^;]*)/)?.[1] ?? "
 
 let refreshing: Promise<boolean> | null = null;
 function refresh() {
+  if (!csrf()) return Promise.resolve(false); // never signed in: nothing to refresh
   refreshing ??= fetch("/api/v1/auth/refresh", { method: "POST", headers: { "x-csrf-token": csrf() } })
     .then((r) => r.ok)
     .finally(() => (refreshing = null));

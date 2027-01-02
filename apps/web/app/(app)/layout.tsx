@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bot, Boxes, ChartColumn, FileText, History, LayoutDashboard, Lock, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
+  Bot, Boxes, ChartColumn, FlaskConical, FileText, History, LayoutDashboard, Lock, LogIn, LogOut, MessageSquare, Plug, Settings, ShoppingCart,
   Sparkles, Users, Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +18,7 @@ const NAV = [
   ["/documents", "Knowledge Base", FileText],
   ["/agents", "AI Agents", Bot],
   ["/traces", "Time Travel", History],
+  ["/evaluations", "Evaluations", FlaskConical],
   ["/workflows", "Workflows", Workflow],
   ["/mcp", "MCP", Plug],
   ["/products", "Products", Boxes, "Business"],
@@ -28,7 +29,7 @@ const NAV = [
 ] as const;
 
 // the API enforces this too; here it only explains why a page is closed
-const ACCOUNT_ONLY = ["/workflows", "/mcp", "/settings"];
+const ACCOUNT_ONLY = ["/workflows", "/mcp", "/settings", "/evaluations"];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
